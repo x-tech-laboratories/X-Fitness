@@ -7,5 +7,6 @@ export default electron_builder_config({
   name: 'X-Fitness',
   app_id: 'com.xtechlaboratories.xfitness',
   comment: 'Workouts, diet and body measurements',
+  categories: ['Utility', 'Sports'],
   link_scheme: 'x-fitness'
 })

@@ -7,6 +7,7 @@
   description = "Workouts, diet and body measurements, synced through your own server";
   module_description = "a web app for workouts, diet and body measurements that its devices sync with";
   desktop_comment = "Workouts, diet and body measurements";
+  desktop_categories = [ "Utility" "Sports" ];
   port = 7730;
   database_file = "fitness.db";
   sync_example = "https://fitness.example.org/api/";
