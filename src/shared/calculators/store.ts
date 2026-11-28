@@ -4,10 +4,11 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_local } from "@x-tech-laboratories/x-libs/dates";
-import { between } from "@x-tech-laboratories/x-libs/drizzle";
-import { read_setting, settings_of, write_setting } from "@x-tech-laboratories/x-libs/settings";
-import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { format_local } from "@x-tech-laboratories/x-app/dates";
+import { between, drizzle_of } from "@x-tech-laboratories/x-app/drizzle";
+import { read_setting, settings_of, write_setting } from "@x-tech-laboratories/x-app/settings";
+import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
+import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
 import { shift_day, skinfold_of, type BodyGoalKey, type BodyMetric, type MetricRole, type Point } from "../body/readings.ts";
 import { body_goals } from "../body/schema.ts";
@@ -17,7 +18,6 @@ import { target_of } from "../diet/labels.ts";
 import { target_key, type NutrientKey } from "../diet/model.ts";
 import { diet_setting_defaults } from "../diet/settings.ts";
 import { diet_feature } from "../diet/store.ts";
-import { define_feature, drizzle_of } from "../feature.ts";
 import type { Exercise, Measurement, Workout } from "../workouts/model.ts";
 import { workouts } from "../workouts/schema.ts";
 import { load_exercises, load_workouts } from "../workouts/store.ts";

@@ -5,7 +5,7 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useRef, useState } from "react";
-import { Popover } from "@x-tech-laboratories/x-libs/web/react/menus";
+import { Popover } from "@x-tech-laboratories/x-app/web/react/menus";
 
 import { skinfolds, type Skinfold } from "../../shared/calculators/formulas.ts";
 import { back_lines, body_outline, front_dots, front_lines, head_outline } from "./skinfold_figure.ts";

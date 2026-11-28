@@ -2,11 +2,11 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { shift_day, today } from "@x-tech-laboratories/x-libs/dates";
-import { format_measure, type EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import { Section } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { shift_day, today } from "@x-tech-laboratories/x-app/dates";
+import { format_measure, type EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import { Section } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 
 import type { WorkoutEnergy as WorkoutEnergyRow } from "../../shared/calculators/store.ts";
 import { use_data } from "../api.ts";

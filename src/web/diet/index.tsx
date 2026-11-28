@@ -3,15 +3,15 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import "./diet.css";
-import type { SettingsSection } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { PageHeading } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
+import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import type { AppSubpage, PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
+import "./diet.css";
 import { shown_nutrients } from "../../shared/diet/labels.ts";
 import { nutrient_groups } from "../../shared/diet/model.ts";
 import { use_data, use_settings } from "../api.ts";
-import type { FeaturePage, FeatureSettingsProps } from "../features.tsx";
 import { shown_units } from "../units.ts";
 import { CategoriesTab, UnitsTab } from "./CategoriesTab.tsx";
 import { GrocerySettings, LabelSettings, LookupSettings, MealSettings, NutrientSettings } from "./DietSettings.tsx";
@@ -31,7 +31,7 @@ export const diet_pages = [
   { id: "grocery", label: "Grocery" },
   { id: "categories", label: "Categories" },
   { id: "units", label: "Units" },
-] as const satisfies readonly FeaturePage[];
+] as const satisfies readonly AppSubpage[];
 
 type TabId = (typeof diet_pages)[number]["id"];
 
@@ -71,7 +71,7 @@ export function DietView({ parts }: { parts: string[] }) {
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
-export function diet_settings(props: FeatureSettingsProps): SettingsSection[] {
+export function diet_settings(props: PageSettingsProps): SettingsSection[] {
   return [
     { id: "diet-label", heading: "Nutrition label and targets", content: <LabelSettings {...props} /> },
     {

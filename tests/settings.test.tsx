@@ -1,20 +1,22 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { Dialogs } from "@x-tech-laboratories/x-libs/web/react/dialog";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import type { SyncDeviceClient } from "@x-tech-laboratories/x-app/sync_protocol";
+import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
 
-import type { DeviceMethods } from "../src/shared/page_api.ts";
-import { setting_defaults, type FitnessMethods } from "../src/shared/store.ts";
+import { method_names, setting_defaults, type FitnessMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { SettingsView } from "./fitness_pages.tsx";
 
 afterEach(cleanup);
 
+// Every call but the settings' fails, as a page with no data behind it would.
 function fake_calls(saved: Record<string, unknown>): Client<FitnessMethods> {
   return {
+    ...Object.fromEntries(method_names.map((name) => [name, vi.fn(async () => Promise.reject(new Error(`no ${name} here`)))])),
     get_settings: vi.fn(async () => ({ ...setting_defaults, ...saved })),
     set_setting: vi.fn(async (key: string, value: unknown) => {
       saved[key] = value;
@@ -27,7 +29,7 @@ const off = { state: "off", device: "ABCDEFGHIJKLMNOP", name: "X-Fitness on lapt
 describe("settings", () => {
   it("shows the units with their defaults and saves a change", async () => {
     const calls = fake_calls({ length_unit: "in" });
-    set_page_api({ host: "web", calls, device: null, on_change: () => () => undefined });
+    set_page_api({ host: "web", calls, device: null, backups: null, on_change: () => () => undefined });
     render(<SettingsView />);
 
     const weight = await screen.findByRole("radiogroup", { name: "Body weight" });
@@ -43,7 +45,7 @@ describe("settings", () => {
     const saved: Record<string, unknown> = {};
     const calls = fake_calls(saved);
     Object.assign(calls, { get_workout_library: vi.fn(async () => ({ categories: [], exercises: [], programs: [{ id: "ppl", name: "PPL", notes: "", sessions: [] }] })) });
-    set_page_api({ host: "web", calls, device: null, on_change: () => () => undefined });
+    set_page_api({ host: "web", calls, device: null, backups: null, on_change: () => () => undefined });
     render(<SettingsView />);
 
     fireEvent.change(await screen.findByRole("combobox", { name: "Program you follow" }), { target: { value: "ppl" } });
@@ -53,7 +55,7 @@ describe("settings", () => {
 
   it("shows workout weights in the body's unit until they get their own", async () => {
     const calls = fake_calls({ mass_unit: "lb" });
-    set_page_api({ host: "web", calls, device: null, on_change: () => () => undefined });
+    set_page_api({ host: "web", calls, device: null, backups: null, on_change: () => () => undefined });
     render(<SettingsView />);
 
     const lifted = await screen.findByRole("radiogroup", { name: "Workout weight" });
@@ -68,12 +70,12 @@ describe("settings", () => {
     const device = {
       get_sync_status: vi.fn(async () => off),
       pair_device: vi.fn(async () => ({ ...off, state: "idle" })),
-    } as unknown as Client<DeviceMethods>;
+    } as unknown as SyncDeviceClient;
     const listening = {
       get_peer_listening: vi.fn(async () => ({ on: false, port: 3931, addresses: [], error: "" })),
       set_peer_listening: vi.fn(async (on: boolean, port?: number) => ({ on, port: port ?? 3931, addresses: [], error: "" })),
     };
-    set_page_api({ host: "desktop", calls: fake_calls({}), device, listening, on_change: () => () => undefined });
+    set_page_api({ host: "desktop", calls: fake_calls({}), device, backups: null, peer_listening: listening as never, on_change: () => () => undefined });
     render(<><SettingsView /><Dialogs /></>);
 
     fireEvent.change(await screen.findByPlaceholderText("x-sync:…"), { target: { value: "x-sync:from-the-server" } });
@@ -113,14 +115,14 @@ describe("settings", () => {
       get_backup_schedule: vi.fn(async () => ({ automatic: true, to_keep: 14 })),
       set_backup_schedule: vi.fn(),
     };
-    const backup_folder = { get: vi.fn(async () => ""), choose: vi.fn(async () => "Documents") };
-    const device = { get_sync_status: vi.fn(async () => off) } as unknown as Client<DeviceMethods>;
+    const backup_folder = { name: vi.fn(async () => ""), choose: vi.fn(async () => "Documents") };
+    const device = { get_sync_status: vi.fn(async () => off) } as unknown as SyncDeviceClient;
     set_page_api({ host: "android", calls: fake_calls({}), device, backups, backup_folder, on_change: () => () => undefined });
     render(<><SettingsView /><Dialogs /></>);
 
     expect(await screen.findByRole("button", { name: "Back up" })).toHaveProperty("disabled", true);
-    fireEvent.click(screen.getByRole("button", { name: "Choose" }));
-    expect(await screen.findByRole("button", { name: "Change" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Choose folder…" }));
+    expect(await screen.findByRole("button", { name: "Change folder…" })).toBeTruthy();
     expect(screen.getByText("Documents")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Back up" })).toHaveProperty("disabled", false);
     await waitFor(() => expect(backups.list_backups).toHaveBeenCalledTimes(2));

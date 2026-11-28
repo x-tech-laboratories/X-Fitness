@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { in_tree_order, path_names, subtree_ids } from "@x-tech-laboratories/x-libs/web/tree";
+import { in_tree_order, path_names, subtree_ids } from "@x-tech-laboratories/x-app/web/tree";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 

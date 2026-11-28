@@ -3,12 +3,12 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { Sparkline } from "@x-tech-laboratories/x-libs/web/react/charts";
-import { Card } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { Sparkline } from "@x-tech-laboratories/x-app/web/react/charts";
+import { Card } from "@x-tech-laboratories/x-app/web/react/layout";
+import { epoch_of_day } from "@x-tech-laboratories/x-app/dates";
 
 import type { BodyMetric } from "../../shared/body/readings.ts";
 import type { HistoryDay } from "../../shared/body/store.ts";
-import { epoch_of } from "../dates.ts";
 import type { ShownUnits } from "../units.ts";
 import { format_change, format_value, to_shown_value } from "./format.ts";
 
@@ -42,7 +42,7 @@ export function MetricSparkCard({ metric, readings, units, range, href, on_click
     <Card title={metric.name} href={href} on_click={on_click} badge={<span className="muted small">{last[0]}</span>}>
       <strong>{format_value(metric, last[1], units)}</strong>
       {readings.length > 1 && <span className="muted small">{` ${format_change(metric, last[1] - first[1], units)} ${range}`}</span>}
-      <Sparkline scale="fit" top={0} color="var(--series-1)" label={`${metric.name} ${range}`} points={readings.map(([date, value]): [number, number] => [epoch_of(date), to_shown_value(metric, value, units)])} />
+      <Sparkline scale="fit" top={0} color="var(--series-1)" label={`${metric.name} ${range}`} points={readings.map(([date, value]): [number, number] => [epoch_of_day(date), to_shown_value(metric, value, units)])} />
     </Card>
   );
 }

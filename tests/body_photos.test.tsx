@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { DatabaseSync } from "node:sqlite";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { Dialogs } from "@x-tech-laboratories/x-libs/web/react/dialog";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
 
 import { bind_methods, open_store, type FitnessMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
 import { BodyView } from "../src/web/body/index.tsx";
 
 // jsdom draws no canvas, so a shrunk picture names the side it was shrunk to.
-vi.mock("@x-tech-laboratories/x-libs/web/pictures", () => ({
+vi.mock("@x-tech-laboratories/x-app/web/pictures", () => ({
   shrink_picture: async (_file: Blob, { largest_side }: { largest_side: number }) => `data:image/webp;base64,${btoa(`side${largest_side}`)}`,
 }));
 
@@ -29,7 +29,7 @@ function open_device() {
 function fake_page(): FitnessMethods {
   const methods = open_device();
   const calls = Object.fromEntries(Object.entries(methods).map(([name, call]) => [name, async (...args: unknown[]) => (call as (...args: unknown[]) => unknown)(...args)]));
-  set_page_api({ host: "web", calls: calls as unknown as Client<FitnessMethods>, device: null, on_change: () => () => undefined });
+  set_page_api({ host: "web", calls: calls as unknown as Client<FitnessMethods>, device: null, backups: null, on_change: () => () => undefined });
   return methods;
 }
 

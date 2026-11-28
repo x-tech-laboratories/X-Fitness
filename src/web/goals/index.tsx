@@ -2,17 +2,17 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { PageHeading } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import type { AppSubpage } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import { use_settings } from "../api.ts";
-import type { FeaturePage } from "../features.tsx";
 import { shown_units } from "../units.ts";
 import { GoalsTab } from "./GoalsTab.tsx";
 
 // ── View ─────────────────────────────────────────────────────────────────────
 
-export const goals_pages: FeaturePage[] = [{ id: "plan", label: "Goals" }];
+export const goals_pages: AppSubpage[] = [{ id: "plan", label: "Goals" }];
 
 export function GoalsView() {
   const settings = use_settings();

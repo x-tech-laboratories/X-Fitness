@@ -2,7 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { MethodSpec } from "@x-tech-laboratories/x-libs/api_spec";
+import type { MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
 
 import { day } from "../api_schemas.ts";
 

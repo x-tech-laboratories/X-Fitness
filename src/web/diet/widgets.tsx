@@ -2,9 +2,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import { NumberField, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { FormGroup } from "@x-tech-laboratories/x-libs/web/react/layout";
+import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { FormGroup } from "@x-tech-laboratories/x-app/web/react/layout";
 
 import {
   food_units,

@@ -3,8 +3,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import type { Meter } from "@x-tech-laboratories/x-libs/web/react/charts";
+import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import type { Meter } from "@x-tech-laboratories/x-app/web/react/charts";
 
 import { target_of } from "../../shared/diet/labels.ts";
 import { target_progress, type NutrientInfo, type Nutrients } from "../../shared/diet/model.ts";

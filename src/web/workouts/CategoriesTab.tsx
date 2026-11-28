@@ -3,10 +3,10 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 
 import type { CategoryUsage } from "../../shared/workouts/store.ts";
-import { attempt, calls, succeeds, use_data } from "../api.ts";
+import { attempt_value, calls, succeeds, use_data } from "../api.ts";
 import { CategoryManager, count_column } from "../categories.tsx";
 
 // ── Tab ──────────────────────────────────────────────────────────────────────
@@ -35,9 +35,9 @@ export function CategoriesTab() {
           collapsed_key="x-fitness-workout-categories-collapsed"
           calls={{
             add: (name, parent_id) => succeeds(() => calls().add_workout_category(name, parent_id)),
-            rename: (id, name) => attempt(() => calls().rename_workout_category(id, name)),
-            move: (id, parent_id, position) => attempt(() => calls().move_workout_category(id, parent_id, position)),
-            remove: (id) => attempt(() => calls().delete_workout_category(id)),
+            rename: (id, name) => attempt_value(() => calls().rename_workout_category(id, name)),
+            move: (id, parent_id, position) => attempt_value(() => calls().move_workout_category(id, parent_id, position)),
+            remove: (id) => attempt_value(() => calls().delete_workout_category(id)),
           }}
         >
           <p className="muted small">Exercises and sessions share these. Fold a category open or shut by its arrow; drag rows to reorder them or onto one another to nest them.</p>

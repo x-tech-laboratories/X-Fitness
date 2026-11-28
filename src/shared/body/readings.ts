@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { add_days, format_local, parse_local } from "@x-tech-laboratories/x-libs/dates";
+import { add_days, format_local, parse_local } from "@x-tech-laboratories/x-app/dates";
 
 import { skinfolds, type Skinfold } from "../calculators/formulas.ts";
 import { shape_roles, type Girth, type ShapeRole } from "./shape.ts";

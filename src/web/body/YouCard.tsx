@@ -2,9 +2,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import { CommitInput, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Card, FormRow } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import { CommitInput, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Card, FormRow } from "@x-tech-laboratories/x-app/web/react/layout";
 
 import { age_on, sex_of } from "../../shared/calculators/formulas.ts";
 import { set_setting } from "../api.ts";

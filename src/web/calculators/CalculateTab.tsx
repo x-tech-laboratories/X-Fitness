@@ -4,13 +4,14 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState, type ReactNode } from "react";
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import { format_measure, format_number } from "@x-tech-laboratories/x-libs/units";
-import { Badge } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Card, Cards, Facts, FormGroup, FormRow, Section, type Fact } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import { format_measure, format_number } from "@x-tech-laboratories/x-app/units";
+import { Badge } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Card, Cards, Facts, FormGroup, FormRow, Section, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
 import {
   body_fat_needs,
@@ -30,7 +31,6 @@ import type { CalculationsReport } from "../../shared/calculators/store.ts";
 import { calls, succeeds, use_data } from "../api.ts";
 import { body_measures, to_shown_value, to_stored_value } from "../body/format.ts";
 import { skinfold_number, SkinfoldDiagram } from "../body/SkinfoldDiagram.tsx";
-import { UnitNumber } from "../unit_field.tsx";
 import { format_mass, type ShownUnits } from "../units.ts";
 import { activity_options, bmr_formula_options, sex_options } from "./options.ts";
 

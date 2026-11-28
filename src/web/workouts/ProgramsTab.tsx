@@ -4,13 +4,17 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { Fragment, useState } from "react";
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { NumberField, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Card, Cards, FormRow, RowActions, Section, Stack } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty } from "@x-tech-laboratories/x-libs/web/react/states";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Card, Cards, FormRow, RowActions, Section, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { AddNameForm, DialogButtons, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
+import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
+import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
 import { category_path_text } from "../../shared/category_tree.ts";
 import {
@@ -30,10 +34,6 @@ import {
 import type { WorkoutLibrary } from "../../shared/workouts/store.ts";
 import { calls, succeeds } from "../api.ts";
 import { CategoryEditor } from "../categories.tsx";
-import { AddNameForm, DialogButtons, use_rename } from "../forms.tsx";
-import { HistoryButton } from "../history/HistoryView.tsx";
-import { confirm_delete } from "../rows.tsx";
-import { UnitNumber } from "../unit_field.tsx";
 import type { ShownUnits } from "../units.ts";
 import { ExerciseSelect } from "./controls.tsx";
 import { field_labels, field_to_shown, field_to_stored, field_unit, format_field } from "./units.ts";
@@ -97,7 +97,7 @@ function ProgressionEditor({ progression, exercise, units, on_change }: { progre
 
 // ── Session form ─────────────────────────────────────────────────────────────
 
-// Its id made here as the store makes one, since feature.ts would bring X-Libs drizzle into the page.
+// Its id made here as the store makes one, since feature.ts would bring X-App drizzle into the page.
 function blank_entry(rest: number): SessionEntry {
   return { id: crypto.randomUUID(), exercise_id: "", sets: 3, reps: 0, weight: 0, duration: 0, distance: 0, rest, notes: "", progression: normalize_progression(undefined) };
 }

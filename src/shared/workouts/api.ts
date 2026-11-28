@@ -2,7 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { JsonSchema, MethodSpec } from "@x-tech-laboratories/x-libs/api_spec";
+import type { JsonSchema, MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
 
 import { categories, category_parent, category_position, day, id_of, json_file, moment, number, step, text } from "../api_schemas.ts";
 

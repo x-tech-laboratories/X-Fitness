@@ -4,17 +4,18 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useRef, type ChangeEvent } from "react";
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { NumberField, Switch } from "@x-tech-laboratories/x-libs/web/react/controls";
-import type { SettingsSection } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { PageHeading, SettingRow, Stack } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { read_picked } from "@x-tech-laboratories/x-app/web/files";
+import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
+import { NumberField, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
+import { PageHeading, SettingRow, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import type { AppSubpage, PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import { workout_setting_defaults } from "../../shared/workouts/settings.ts";
 import type { WorkoutLibrary } from "../../shared/workouts/store.ts";
 import { calls, use_data, use_settings } from "../api.ts";
-import type { FeaturePage, FeatureSettingsProps } from "../features.tsx";
 import { shown_units } from "../units.ts";
 import { CategoriesTab } from "./CategoriesTab.tsx";
 import { ExercisesTab } from "./ExercisesTab.tsx";
@@ -30,7 +31,7 @@ import "./workouts.css";
 
 type TabId = "reports" | "log" | "programs" | "exercises" | "training" | "categories";
 
-export const workouts_pages: (FeaturePage & { id: TabId })[] = [
+export const workouts_pages: (AppSubpage & { id: TabId })[] = [
   { id: "reports", label: "Reports" },
   { id: "log", label: "Log" },
   { id: "programs", label: "Programs" },
@@ -79,16 +80,6 @@ function tab_view(tab: TabId, data: WorkoutLibrary, values: Record<string, unkno
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
-// Hands the picked file's text on, then clears the picker so the same file can be picked again.
-async function read_picked(event: ChangeEvent<HTMLInputElement>): Promise<string | null> {
-  const input = event.currentTarget;
-  const file = input.files?.[0];
-  if (!file) return null;
-  const text = await file.text();
-  input.value = "";
-  return text;
-}
-
 function WorkoutData() {
   const liftosaur_file = useRef<HTMLInputElement>(null);
 
@@ -116,7 +107,7 @@ function WorkoutData() {
   );
 }
 
-export function workouts_settings({ settings, set_setting }: FeatureSettingsProps): SettingsSection[] {
+export function workouts_settings({ settings, set_setting }: PageSettingsProps): SettingsSection[] {
   return [
     {
       id: "workouts-training",

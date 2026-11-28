@@ -2,8 +2,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { to_shown, type EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import { Donut } from "@x-tech-laboratories/x-libs/web/react/charts";
+import { to_shown, type EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import { Donut } from "@x-tech-laboratories/x-app/web/react/charts";
 
 import type { Nutrients } from "../../shared/diet/model.ts";
 

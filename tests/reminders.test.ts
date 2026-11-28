@@ -2,7 +2,8 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it } from "vitest";
 
-import { app_link, route_of_link } from "../src/shared/links.ts";
+import { route_of_link as scheme_route } from "@x-tech-laboratories/x-app/app/links";
+import { app_link } from "../src/shared/schedule/reminders.ts";
 import { due_reminders, reminder_moment, reminder_settings, reminders_between } from "../src/shared/schedule/reminders.ts";
 import { bind_methods, open_store } from "../src/shared/store.ts";
 
@@ -26,14 +27,14 @@ function tuesday(time: string): Date {
 describe("links", () => {
   it("name a page of the app and are read back as its route", () => {
     expect(app_link("#/workouts/log")).toBe("x-fitness://workouts/log");
-    expect(route_of_link("x-fitness://workouts/log")).toBe("#/workouts/log");
-    expect(route_of_link("x-fitness://overview/")).toBe("#/overview");
+    expect(scheme_route("x-fitness", "x-fitness://workouts/log")).toBe("#/workouts/log");
+    expect(scheme_route("x-fitness", "x-fitness://overview/")).toBe("#/overview");
   });
 
   it("leave anything else alone", () => {
-    expect(route_of_link("--daemon")).toBeNull();
-    expect(route_of_link("/usr/lib/x-fitness")).toBeNull();
-    expect(route_of_link("x-fitness://workouts?evil=1")).toBeNull();
+    expect(scheme_route("x-fitness", "--daemon")).toBeNull();
+    expect(scheme_route("x-fitness", "/usr/lib/x-fitness")).toBeNull();
+    expect(scheme_route("x-fitness", "x-fitness://workouts?evil=1")).toBeNull();
   });
 });
 

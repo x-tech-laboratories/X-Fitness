@@ -4,29 +4,29 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChipField, with_draft } from "@x-tech-laboratories/x-libs/web/react/chip_field";
-import { Segmented, Select, SearchBox } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { FormRow, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { MediaGrid, MediaTile } from "@x-tech-laboratories/x-libs/web/react/media";
-import { MenuButton } from "@x-tech-laboratories/x-libs/web/react/menu_button";
-import { use_pref } from "@x-tech-laboratories/x-libs/web/react/prefs";
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { shrink_picture } from "@x-tech-laboratories/x-libs/web/pictures";
-import { Empty } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { ChipField, with_draft } from "@x-tech-laboratories/x-app/web/react/chip_field";
+import { Segmented, Select, SearchBox } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { FormRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { MediaGrid, MediaTile } from "@x-tech-laboratories/x-app/web/react/media";
+import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
+import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
+import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
+import { shrink_picture } from "@x-tech-laboratories/x-app/web/pictures";
+import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { DialogButtons } from "@x-tech-laboratories/x-app/web/react/forms";
+import { HistoryButton, open_item_history } from "@x-tech-laboratories/x-app/app/web/item_history";
+import { LookupPanel } from "@x-tech-laboratories/x-app/web/react/lookup";
+import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
 import { measurement_of, measurements, type Exercise, type Measurement } from "../../shared/workouts/model.ts";
 import type { LibraryExercise, WorkoutLibrary } from "../../shared/workouts/store.ts";
 import type { WgerResult } from "../../shared/workouts/wger.ts";
 import { calls, succeeds, use_data } from "../api.ts";
 import { CategoryEditor, CategoryFilterSelect, CategoryPaths, category_paths_text, use_category_filter } from "../categories.tsx";
-import { DialogButtons } from "../forms.tsx";
-import { open_item_history } from "../history/HistoryView.tsx";
-import { LookupPanel } from "../lookup.tsx";
-import { confirm_delete, row_actions_column } from "../rows.tsx";
 
 // ── Form ─────────────────────────────────────────────────────────────────────
 
@@ -263,7 +263,7 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
     row_actions_column<LibraryExercise>({
       name: (exercise) => exercise.name,
       edit: set_editing,
-      history: (exercise) => ({ kind: "exercise", item_id: exercise.id }),
+      history: (exercise) => <HistoryButton kind="exercise" item_id={exercise.id} name={exercise.name} />,
       remove,
     }),
   ];

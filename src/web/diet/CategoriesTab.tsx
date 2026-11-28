@@ -4,16 +4,16 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useMemo } from "react";
-import { Empty } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { AddNameForm, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
+import { row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
 import type { PlacedCategory } from "../../shared/category_tree.ts";
 import { category_usage, unit_usage } from "../../shared/diet/model.ts";
 import type { DietData } from "../../shared/diet/store.ts";
-import { attempt, calls, succeeds } from "../api.ts";
+import { attempt_value, calls, succeeds } from "../api.ts";
 import { CategoryManager, count_column } from "../categories.tsx";
-import { AddNameForm, use_rename } from "../forms.tsx";
-import { row_actions_column } from "../rows.tsx";
 
 // ── Categories ───────────────────────────────────────────────────────────────
 
@@ -36,9 +36,9 @@ export function CategoriesTab({ data }: { data: DietData }) {
       collapsed_key="x-fitness-diet-categories-collapsed"
       calls={{
         add: (name, parent_id) => succeeds(() => calls().add_category(name, parent_id)),
-        rename: (id, name) => attempt(() => calls().rename_category(id, name)),
-        move: (id, parent_id, position) => attempt(() => calls().move_category(id, parent_id, position)),
-        remove: (id) => attempt(() => calls().delete_category(id)),
+        rename: (id, name) => attempt_value(() => calls().rename_category(id, name)),
+        move: (id, parent_id, position) => attempt_value(() => calls().move_category(id, parent_id, position)),
+        remove: (id) => attempt_value(() => calls().delete_category(id)),
       }}
     >
       <p className="muted small">
@@ -56,7 +56,7 @@ export function CategoriesTab({ data }: { data: DietData }) {
 type UnitRow = { name: string };
 
 export function UnitsTab({ data }: { data: DietData }) {
-  const rename = use_rename<string>((from, to) => void attempt(() => calls().rename_unit(from, to)));
+  const rename = use_rename<string>((from, to) => void attempt_value(() => calls().rename_unit(from, to)));
 
   const columns = useMemo((): TableColumn<UnitRow>[] => {
     const usage = (unit: string) => unit_usage(data.foods, data.recipes, data.grocery, unit);

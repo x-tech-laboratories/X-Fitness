@@ -1,11 +1,12 @@
-// What the tray shows, worked out apart from Electron: the workout under way with its time, what comes next, and the
-// window and quit commands.
+// What the tray shows above the base app's Show and Quit rows, worked out apart from Electron: the workout under way
+// with its time, and what comes next.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_clock } from "@x-tech-laboratories/x-libs/durations";
-import { shift_day } from "@x-tech-laboratories/x-libs/dates";
-import { app_rows, tray_groups, type TrayRow, type TrayView } from "@x-tech-laboratories/x-libs/electron/tray";
+import type { AppTrayRows } from "@x-tech-laboratories/x-app/app/desktop";
+import { format_local, shift_day } from "@x-tech-laboratories/x-app/dates";
+import { format_clock } from "@x-tech-laboratories/x-app/durations";
+import { tray_groups, type TrayRow } from "@x-tech-laboratories/x-app/electron/tray";
 
 import type { NextAction } from "../shared/schedule/model.ts";
 import type { Workout } from "../shared/workouts/model.ts";
@@ -30,9 +31,12 @@ export interface TrayState {
 export interface TrayActions {
   open_route: (route: string) => void;
   finish_workout: (workout_id: string) => unknown;
-  show: () => void;
-  quit: () => void;
-  quit_completely: () => void;
+}
+
+// The tooltip and the app's own rows.
+export interface TrayView {
+  tooltip: string;
+  rows: TrayRow[];
 }
 
 // How many of the next actions the menu lists.
@@ -63,8 +67,7 @@ export function due_label(action: NextAction, today: string): string {
 
 // ── Menu ─────────────────────────────────────────────────────────────────────
 
-// Each running workout with Finish, the next few actions, then showing the window, quitting the window and tray, and
-// quitting the daemon too; the tooltip names the running workouts and their times.
+// Each running workout with Finish, then the next few actions; the tooltip names the running workouts and their times.
 export function tray_view(state: TrayState, actions: TrayActions): TrayView {
   const workout_rows = state.workouts.flatMap((workout): TrayRow[] => [
     { kind: "item", label: workout_label(workout), run: () => actions.open_route("#/workouts/log") },
@@ -75,6 +78,19 @@ export function tray_view(state: TrayState, actions: TrayActions): TrayView {
     .map((action): TrayRow => ({ kind: "item", label: `${action.title} — ${due_label(action, state.today)}`, run: () => actions.open_route("#/overview") }));
   return {
     tooltip: ["X-Fitness", ...state.workouts.map(workout_label)].join("\n"),
-    rows: tray_groups(workout_rows, next_rows, app_rows({ app_name: "X-Fitness", show: actions.show, quit: actions.quit, quit_completely: actions.quit_completely })),
+    rows: tray_groups(workout_rows, next_rows),
   };
 }
+
+// ── Rows ─────────────────────────────────────────────────────────────────────
+
+// Today's workouts and the next actions, read through the daemon the window works on.
+export const tray_rows: AppTrayRows = async ({ call, open }) => {
+  const now = new Date();
+  const today = format_local(now, false);
+  const [workouts, next] = (await Promise.all([call("list_workouts", [today]), call("list_next_actions", [format_local(now, true)])])) as [Workout[], NextAction[]];
+  return tray_view(
+    { workouts: running_workouts(workouts, now), next, today },
+    { open_route: open, finish_workout: (workout_id) => call("finish_workout", [workout_id, new Date().toISOString()]) },
+  );
+};

@@ -11,12 +11,12 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { call_daemon, follow_daemon_events } from "@x-tech-laboratories/x-libs/local_daemon";
+import { call_daemon, follow_daemon_events } from "@x-tech-laboratories/x-app/local_daemon";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 
-// The daemon's call tables; on X-App's base app the backups move to /api/backups/ and listening to /api/peer_listening/.
-const paths = { backups: "/api/device/", listening: "/api/listening/", device: "/api/device/", daemon: "/api/daemon/" };
+// The daemon's call tables on X-App's base app; before the port the backups sat under /api/device/ and listening under /api/listening/.
+const paths = { backups: "/api/backups/", listening: "/api/peer_listening/", device: "/api/device/", daemon: "/api/daemon/" };
 
 // ── Process ──────────────────────────────────────────────────────────────────
 

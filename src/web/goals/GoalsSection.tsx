@@ -5,16 +5,16 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useRef, useState } from "react";
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { ContextMenu } from "@x-tech-laboratories/x-libs/web/react/menus";
-import { Card, Cards, Section, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { ContextMenu } from "@x-tech-laboratories/x-app/web/react/menus";
+import { Card, Cards, Section, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
 import { body_goal_keys, type BodyGoalKey, type MetricKind } from "../../shared/body/readings.ts";
 import { body_mass_index, round_to, weight_at_bmi } from "../../shared/calculators/formulas.ts";
 import type { CalculationsReport } from "../../shared/calculators/store.ts";
 import { calls, succeeds } from "../api.ts";
 import { format_value, to_shown_value, to_stored_value, unit_of } from "../body/format.ts";
-import { UnitNumber } from "../unit_field.tsx";
 import type { ShownUnits } from "../units.ts";
 import { distance_words } from "./wording.ts";
 

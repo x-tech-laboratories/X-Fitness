@@ -3,8 +3,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { add_days, format_local, parse_local, shift_day, start_of_day } from "@x-tech-laboratories/x-libs/dates";
-import { next_from_now, next_occurrence, read_recurrence } from "@x-tech-laboratories/x-libs/recurrence";
+import { add_days, format_local, parse_local, shift_day, start_of_day } from "@x-tech-laboratories/x-app/dates";
+import { next_from_now, next_occurrence, read_recurrence } from "@x-tech-laboratories/x-app/recurrence";
 
 import type { Meal } from "../diet/model.ts";
 

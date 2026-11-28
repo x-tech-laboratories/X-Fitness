@@ -3,13 +3,13 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { parse_local, shift_day, today } from "@x-tech-laboratories/x-libs/dates";
-import { to_shown, type EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import { LineChart, StackedBarChart, Strip } from "@x-tech-laboratories/x-libs/web/react/charts";
-import { Segmented } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Section, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { use_pref } from "@x-tech-laboratories/x-libs/web/react/prefs";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import { parse_local, shift_day, today } from "@x-tech-laboratories/x-app/dates";
+import { to_shown, type EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import { LineChart, StackedBarChart, Strip } from "@x-tech-laboratories/x-app/web/react/charts";
+import { Segmented } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Section, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 
 import { target_of } from "../../shared/diet/labels.ts";
 import { add_nutrients, empty_nutrients, normalize_meals, scale_nutrients, target_progress, type Nutrients } from "../../shared/diet/model.ts";

@@ -1,41 +1,38 @@
 # How X-Fitness is put together
 
-## One page, three hosts
+## On X-App's base app
 
-The page in `src/web` is the same React tree everywhere. At start, `src/web/main.tsx` picks the host it runs on and hands
-the page a `PageApi` (`src/shared/bridge.ts`):
+X-Fitness runs on X-App's base app. `src/shared/store.ts` describes it once with `define_app`: its name, ports (the
+server on 7730, a desktop's sync on 3931, its own MCP endpoint on 3918), files (`fitness.db`, `fitness-*.db` backups),
+token prefix `xf`, link scheme `x-fitness`, the settings every part shares, and its features. Every host runs that one
+object:
 
-| Host    | Where the data is                                   | How a call travels                                   | Sync                        |
-| ------- | --------------------------------------------------- | ---------------------------------------------------- | --------------------------- |
-| web     | the server's SQLite file                            | `POST api/call/<method>` with the arguments as JSON  | none; the browser is online |
-| desktop | `fitness.db` in Electron's profile folder           | IPC through the preload to the main process, then HTTP over the daemon's socket | X-Libs `sync_peer` in the daemon |
-| android | SQLite in WebAssembly, saved to IndexedDB           | straight to the store in the same page               | X-Libs `sync_peer`          |
+| Host    | Where the data is                                   | How a call travels                                   | Entry point            |
+| ------- | --------------------------------------------------- | ---------------------------------------------------- | ---------------------- |
+| web     | the server's SQLite file                            | `POST api/call/<method>` with the arguments as JSON  | `src/server/main.ts`   |
+| desktop | `fitness.db` in Electron's profile folder           | IPC through the preload to the main process, then HTTP over the daemon's socket | `src/main/index.ts`, `src/daemon/main.ts`, `src/preload/index.ts` |
+| android | SQLite in WebAssembly, saved to IndexedDB           | straight to the store in the same page               | `src/web/main.tsx`     |
 
-Views never ask which host they are on. They call `calls().<method>(...)` from `src/web/api.ts` and load with
-`use_data`, which reloads quietly whenever `data_watch` is bumped: after this page writes, and when another page or
-device changed something.
+Each entry point is one call into X-App (`run_server`, `run_daemon`, `run_desktop`, `run_preload`, `render_app`), and
+X-App's README describes what each does: accounts, the calls over HTTP, OpenAPI and MCP, backups, sync, the tray, the
+login entry, Settings → Connections, Sync, Backups, Desktop app and MCP server. What X-Fitness adds to them:
 
-## The desktop daemon
+- **The daemon's reminders** (`src/daemon/reminders.ts`), started as the daemon's services.
+- **The tray's rows** (`src/main/tray_menu.ts`): the workout under way with Finish, and the next actions, above X-App's
+  Show and Quit rows.
+- **The pages** (`src/web/pages.tsx`): Overview, History, then each feature with its own pages folding open under it,
+  and Settings → General (`src/web/settings/general.tsx`) for the units and how long History keeps changes.
+- **The phone's reminders** (`src/web/hosts/phone_reminders.ts`), loaded only on Android.
 
-The desktop app is a window and a daemon, as the Application Standard sets out. `src/daemon/main.ts` is plain Node on
-Electron's own binary: it opens the database, runs sync, backups and the local MCP endpoint, and serves the same data
-calls as the web server (`src/server/calls.ts`, the other tables through X-Libs `server/call_table`) over HTTP on `$XDG_RUNTIME_DIR/x-fitness/daemon.sock`, with sync,
-backups, certificates, MCP settings and its own settings under `/api/device`, `/api/certificates`, `/api/local_mcp` and
-`/api/daemon`. `src/main/index.ts` starts it through X-Libs `local_daemon` unless one answers, passes the preload's calls
-on to it, and hands its change events to the window. The main process keeps only the window, the tray icon
-(X-Libs `electron/tray`, its menu worked out in `src/main/tray_menu.ts`) and the login entry through X-Libs `autostart`.
-
-The tray, background running and start at login are kept in `desktop.json` beside the database, not in the synced
-settings. Without "Keep running in the background" the daemon stops half a minute after its last window. A profile other
-than the installed app's, such as `X_FITNESS_USER_DATA` in dev, gets a socket and log of its own and never writes the
-login entry.
+Views never ask which host they are on. They call `calls().<method>(...)` from `src/web/api.ts`, X-App's `page_hooks`
+typed with X-Fitness's calls, and load with `use_data`, which reloads quietly whenever the data changed here or elsewhere.
 
 ## Features
 
 A feature is two folders:
 
-- `src/shared/<feature>/store.ts` exports a `define_feature({ id, migrations, tables, methods, setting_defaults })`.
-  - `migrations` run once each, in order, through X-Libs' `migrate` with the feature as owner, tracked in
+- `src/shared/<feature>/store.ts` exports X-App's `define_feature({ id, migrations, tables, methods, api, settings })`.
+  - `migrations` run once each, in order, through X-App' `migrate` with the feature as owner, tracked in
     `schema_versions`. Every feature on Drizzle (Body, Workouts and Diet) keeps its tables in `schema.ts`, and `npm run db:generate` writes
     each change as a migration under `migrations/` and bundles them into `migrations/index.ts`; a migration that only
     moves data is made with `npx drizzle-kit generate --config src/shared/<feature>/drizzle.config.ts --custom`.
@@ -46,7 +43,7 @@ A feature is two folders:
     that only reads is named `list_`, `get_`, `search_`, `lookup_` or `export_`.
   - `api` describes every method for other programs, in `src/shared/<feature>/api.ts`: what it does and a JSON Schema
     per argument, in order. A method without one fails to compile. The server serves them as MCP tools at `/api/mcp`,
-    as `/api/openapi.json`, and lets `/api/call/<method>` take the arguments by name (X-Libs `api_spec` and
+    as `/api/openapi.json`, and lets `/api/call/<method>` take the arguments by name (X-App `api_spec` and
     `server/mcp`).
   - `after_write`, when given, runs after every write the page, API or MCP makes and before history records it; the
     calculators use it to keep the diet's targets following their plan.
@@ -57,14 +54,14 @@ A feature is two folders:
   sidebar lists under the feature and the view picks by `#/<feature>/<page>`, and a function giving its sections for the
   Settings page.
 
-The sidebar (`src/web/Sidebar.tsx`) is an X-Libs `Tree`: Overview, then each feature folding open onto its pages, then
-Settings at the foot; a feature with one page is a single row. The Overview (`src/web/overview/`) draws from the features' own read calls.
+The sidebar is X-App's: Overview and History, then each feature folding open onto its pages (`children` in
+`src/web/pages.tsx`), then Settings at the foot; a feature with one page is a single row. The Overview (`src/web/overview/`) draws from the features' own read calls.
 A web section can draw on another's store: Goals (`src/web/goals/`) and Workouts → Training show the calculators' calls
 and settings from `src/shared/calculators/`. Goals reads where you are now, holds the body goals, and holds the diet
 plan; the training settings (bar, plates, METs, the lifts and run read) sit under
 Settings → Workouts, and each workout's energy under Workouts → Reports.
 
-`src/shared/store.ts` and `src/web/features.tsx` list the features; nothing else knows them.
+`src/shared/store.ts` and `src/web/pages.tsx` list the features; nothing else knows them.
 
 ## Body goals
 
@@ -78,7 +75,7 @@ rows.
 ## Progress photos
 
 A progress photo is a row in `body_photos` with its day, pose (front, side, back or other), note and two data URLs: the
-picture shrunk to 2000 pixels on its longest side and a 400-pixel thumbnail, both made in the page with X-Libs
+picture shrunk to 2000 pixels on its longest side and a 400-pixel thumbnail, both made in the page with X-App
 `shrink_picture`, since `src/shared` has no canvas. `list_body_photos` gives only the thumbnails, so the gallery stays
 light, and `get_body_photo` the whole picture; a photo saved without a thumbnail, such as through MCP, shows its picture
 in its place. Photos sync and keep versions like the other body rows.
@@ -88,30 +85,33 @@ in its place. Photos sync and keep versions like the other body rows.
 The Overview's Next up table is `list_next_actions` from `src/shared/schedule/`, a feature with no tables that reads
 the others. Each meal with a start in `diet.meals` is due at that start every day; it is done once anything is logged in
 it that day and missed until the next meal starts. `workouts.schedule` holds the program followed, an iCalendar rule in
-local time for its training days (X-Libs `recurrence`, edited with `RecurrenceField` under Settings → Workouts) and the
+local time for its training days (X-App `recurrence`, edited with `RecurrenceField` under Settings → Workouts) and the
 day the rule counts from, which resets on every change so an interval keeps its step. The sessions come in turn after the
 last one logged; one is done once a workout of the program is logged that day, and missed until the next training day
 comes due. A rule without an hour gives whole days.
 
-The desktop daemon turns these into reminders (`src/shared/schedule/reminders.ts`) through X-Libs
+The desktop daemon turns these into reminders (`src/shared/schedule/reminders.ts`) through X-App
 `agent/scheduled_notices`: every 30 seconds it reads the next actions at the start and the end of the stretch since the
 last check and shows each whose time fell in between, a whole training day at `schedule.training_day_time`. Meals are
 off and training on unless set (`schedule.remind_meals`, `schedule.remind_training`); where the checks got to is kept in
 `reminders.json` beside the database, so a reminder missed while the daemon was stopped shows if under 15 minutes late. A phone has no daemon, so its page
-hands Android the reminders of the next two weeks through X-Libs `phone_notices` (`reminders_between`, the sessions
+hands Android the reminders of the next two weeks through X-App `phone_notices` (`reminders_between`, the sessions
 after the next taken in turn by `upcoming_sessions`), renewed after every write, every change from the server and every
 return to the app.
 
 ## History
 
-`src/shared/history/store.ts` keeps a version of every item a write touches through X-Libs `create_history`, one
-history per kind of item, each snapshot the item's rows across its tables. `bind_methods` records after every write, so
-the page, the API and MCP are all covered; writes that arrive by sync are left to the device that made them.
+`src/shared/history/store.ts` lists the kinds of item that keep versions, each as its rows across its tables, and hands
+them to X-App's `item_history_feature`, which keeps one history per kind and adds `list_item_history`,
+`list_recent_changes` and `restore_item_version`. The base records after every write, so the page, the API and MCP are
+all covered; writes that arrive by sync are left to the device that made them. The History page and each item's History
+button are X-App's `app/web/item_history`. How long changes are kept is the base's `history_days`, 180 unless set; an
+older version's `history.keep_days` moves into it once.
 
 ## Sync
 
-The server and every device run the same store. X-Libs `sync_engine` stamps every write to a synced table through
-triggers, value by value; the newest write of each value wins. Every copy is an X-Libs `sync_peer`: once paired through
+The server and every device run the same store. X-App `sync_engine` stamps every write to a synced table through
+triggers, value by value; the newest write of each value wins. Every copy is an X-App `sync_peer`: once paired through
 a one-time code, it sends each paired device its changes within seconds and takes theirs in the same round trip, holds a
 waiting call open to hear of theirs at once, passes on what it took from the others, and keeps working offline. The server
 answers devices at `/api/sync/peer`, open without signing in since each call is sealed with the two devices' keys, and
@@ -120,9 +120,9 @@ lets other devices connect (`sync-listening.json`), and keeps its keys and paire
 
 ## Units
 
-Every measure is stored in metric (kg, cm, km, kcal) and shown in the units set under Settings, converted with X-Libs
+Every measure is stored in metric (kg, cm, km, kcal) and shown in the units set under Settings, converted with X-App
 `units`. The page reads the four units once with `shown_units` from `src/web/units.ts` and hands views one `units`
-object; `src/web/unit_field.tsx` is the number field that shows a stored value in them.
+object; X-App's `UnitNumber` is the number field that shows a stored value in them.
 
 ## Nutrients, labels and targets
 

@@ -3,11 +3,11 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { lazy, Suspense } from "react";
-import type { SettingsSection } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { PageHeading } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
+import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 
-import type { FeaturePage } from "../features.tsx";
+import type { AppSubpage } from "@x-tech-laboratories/x-app/app/web/app_page";
 import { use_settings } from "../api.ts";
 import { shown_units } from "../units.ts";
 import { MetricsTab } from "./MetricsTab.tsx";
@@ -23,7 +23,7 @@ const ShapeTab = lazy(() => import("./ShapeTab.tsx").then((module) => ({ default
 
 type BodyTab = "reports" | "metrics" | "photos" | "shape";
 
-export const body_pages: (FeaturePage & { id: BodyTab })[] = [
+export const body_pages: (AppSubpage & { id: BodyTab })[] = [
   { id: "reports", label: "Reports" },
   { id: "metrics", label: "Metrics" },
   { id: "photos", label: "Photos" },

@@ -3,11 +3,11 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { add_days, format_local, has_time, parse_local, start_of_day } from "@x-tech-laboratories/x-libs/dates";
-import { read_stored_settings } from "@x-tech-laboratories/x-libs/settings";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { add_days, format_local, has_time, parse_local, start_of_day } from "@x-tech-laboratories/x-app/dates";
+import { read_stored_settings } from "@x-tech-laboratories/x-app/settings";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
+import { app_link as scheme_link } from "@x-tech-laboratories/x-app/app/links";
 
-import { app_link } from "../links.ts";
 import { normalize_meals } from "../diet/model.ts";
 import { diet_setting_defaults } from "../diet/settings.ts";
 import { diet_feature } from "../diet/store.ts";
@@ -16,6 +16,14 @@ import { schedule_setting_defaults } from "./settings.ts";
 import { followed_sessions, read_schedule, schedule_feature } from "./store.ts";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
+
+// The scheme of X-Fitness's links, such as x-fitness://workouts/log, which open the app on that page.
+export const link_scheme = "x-fitness";
+
+// The link to a page, given its route such as "#/workouts/log".
+export function app_link(route: string): string {
+  return scheme_link(link_scheme, route);
+}
 
 export interface Reminder {
   // The same action on the same day always has the same key, so a notice is never shown twice on screen.

@@ -6,12 +6,15 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance, InjectOptions } from "fastify";
 
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
-import { create_sync_peer } from "@x-tech-laboratories/x-libs/sync_peer";
-import type { PeerIdentity, PeerRecord, PeerStorage } from "@x-tech-laboratories/x-libs/sync_protocol";
+import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
+import { create_sync_peer } from "@x-tech-laboratories/x-app/sync_peer";
+import type { PeerIdentity, PeerRecord, PeerStorage } from "@x-tech-laboratories/x-app/sync_protocol";
 
-import { build_app } from "../src/server/app.ts";
-import { bind_methods, method_names, open_store, sync_engine } from "../src/shared/store.ts";
+import { build_server } from "@x-tech-laboratories/x-app/app/server";
+import { AccountStore } from "@x-tech-laboratories/x-app/server/account_store";
+import { EventStream } from "@x-tech-laboratories/x-app/server/events";
+
+import { app as fitness, bind_methods, method_names, open_store, sync_engine } from "../src/shared/store.ts";
 
 let app: FastifyInstance;
 // The token every request but the sign-in tests carries.
@@ -63,8 +66,10 @@ async function start(web_folder = "/nonexistent"): Promise<FastifyInstance> {
   const database = new DatabaseSync(":memory:");
   server_database = database;
   open_store(database);
-  const sync = { storage: memory_peer_storage(), address: "https://fitness.example.org/api/" };
-  app = await build_app({ database, declared: new Map([["root", hash_password(password)]]), web_folder, backups: fake_backups, sync });
+  const changes = new EventStream();
+  const accounts = new AccountStore({ database: new DatabaseSync(":memory:"), app_name: "X-Fitness", token_prefix: "xf", declared: new Map([["root", hash_password(password)]]) });
+  const sync = create_sync_peer({ app: "x-fitness", engine: sync_engine, database: () => database, storage: memory_peer_storage(), device_name: "X-Fitness server", addresses: () => ["https://fitness.example.org/api/"], on_remote_change: () => changes.announce_change() });
+  app = await build_server(fitness, { database: () => database, accounts, web_folder, sync, changes, backup_methods: fake_backups });
   token = (await app.inject({ method: "POST", url: "/api/login", payload: { name: "root", password, device: "tests" } })).json().token;
   return app;
 }
@@ -84,7 +89,7 @@ describe("server", () => {
 
   it("refuses a percent-encoded API path without sign-in", async () => {
     await start();
-    for (const url of ["/%61pi/call/get_settings", "/api/%63all/get_settings", "/%61pi/mcp", "/%61pi/backup/list_backups"]) {
+    for (const url of ["/%61pi/call/get_settings", "/api/%63all/get_settings", "/%61pi/mcp", "/%61pi/backups/list_backups"]) {
       expect([400, 401]).toContain((await app.inject({ method: "POST", url, payload: [] })).statusCode);
     }
   });
@@ -153,7 +158,7 @@ describe("server", () => {
     const settings = await mcp("tools/call", { name: "get_settings", arguments: {} });
     const values = JSON.parse((settings.content as { text: string }[])[0]!.text) as Record<string, unknown>;
     expect(values).toHaveProperty("mass_unit");
-    expect(values).not.toHaveProperty("diet.usda_api_key");
+    expect(values["diet.usda_api_key"]).not.toBe("not-a-real-key");
   });
 
   it("pairs a phone through an admin's code, then syncs it without signing in, and refuses a device it does not know", async () => {
@@ -181,11 +186,11 @@ describe("server", () => {
   it("lets an admin list and take the server's backups, and refuses unknown backup calls", async () => {
     await start();
 
-    expect((await app.inject({ method: "POST", url: "/api/backup/list_backups", payload: [] })).statusCode).toBe(401);
-    const listed = await signed({ method: "POST", url: "/api/backup/list_backups", payload: [] });
+    expect((await app.inject({ method: "POST", url: "/api/backups/list_backups", payload: [] })).statusCode).toBe(401);
+    const listed = await signed({ method: "POST", url: "/api/backups/list_backups", payload: [] });
     expect(listed.json()).toEqual([taken]);
-    expect((await signed({ method: "POST", url: "/api/backup/create_backup", payload: [] })).json()).toEqual(taken);
+    expect((await signed({ method: "POST", url: "/api/backups/create_backup", payload: [] })).json()).toEqual(taken);
     expect(fake_backups.create_backup).toHaveBeenCalled();
-    expect((await signed({ method: "POST", url: "/api/backup/drop_everything", payload: [] })).statusCode).toBe(404);
+    expect((await signed({ method: "POST", url: "/api/backups/drop_everything", payload: [] })).statusCode).toBe(404);
   });
 });

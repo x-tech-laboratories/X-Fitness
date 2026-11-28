@@ -4,23 +4,24 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useMemo, useState } from "react";
-import type { EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import { NumberField, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { FormRow, PageHeading, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { use_pref } from "@x-tech-laboratories/x-libs/web/react/prefs";
-import { Empty } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
+import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { FormRow, PageHeading, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
+import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
+import { FormButtons } from "@x-tech-laboratories/x-app/web/react/forms";
+import { LookupPanel } from "@x-tech-laboratories/x-app/web/react/lookup";
+import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
+import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
 import type { PlacedCategory } from "../../shared/category_tree.ts";
 import { food_label, food_unit_problems, normalize_food, nutrients, serving_unit, type Food, type NutrientInfo, type Portion } from "../../shared/diet/model.ts";
 import type { LookupResult } from "../../shared/diet/lookup.ts";
 import type { DietData } from "../../shared/diet/store.ts";
-import { attempt, calls } from "../api.ts";
+import { attempt_value, calls } from "../api.ts";
 import { CategoryEditor, CategoryFilterSelect, CategoryPaths, category_paths_text, GroupToggle, use_category_view, type ListRow } from "../categories.tsx";
-import { FormButtons } from "../forms.tsx";
-import { LookupPanel } from "../lookup.tsx";
-import { confirm_delete, row_actions_column } from "../rows.tsx";
 import { format_amount, format_nutrient } from "./format.ts";
 import { NutrientFields, serving_label } from "./widgets.tsx";
 
@@ -107,7 +108,7 @@ export function FoodForm({ initial, data, energy, shown, has_usda_key, on_done }
 
   async function save(): Promise<void> {
     set_saving(true);
-    const id = await attempt(() => calls().save_food({ ...food, categories: food.categories }), `Saved ${food.name.trim()}`);
+    const id = await attempt_value(() => calls().save_food({ ...food, categories: food.categories }), `Saved ${food.name.trim()}`);
     set_saving(false);
     if (id) on_done();
   }
@@ -176,7 +177,7 @@ function food_columns(energy: EnergyUnit, categories: PlacedCategory[], on_edit:
     row_actions_column<ListRow<Food>>({
       name: (row) => food_label(row.item),
       edit: (row) => on_edit(row.item),
-      history: (row) => ({ kind: "food", item_id: row.item.id }),
+      history: (row) => <HistoryButton kind="food" item_id={row.item.id} name={food_label(row.item)} />,
       remove: (row) => on_delete(row.item),
       width: 150,
       hideable: false,
@@ -192,7 +193,7 @@ export function FoodsTab({ data, energy, shown, has_usda_key }: { data: DietData
   const columns = useMemo(
     () =>
       food_columns(energy, data.categories, set_editing, (food) =>
-        confirm_delete("Delete food", `Delete ${food_label(food)}? Recipes and diary entries that use it will show it as deleted.`, () => attempt(() => calls().delete_food(food.id))),
+        confirm_delete("Delete food", `Delete ${food_label(food)}? Recipes and diary entries that use it will show it as deleted.`, () => attempt_value(() => calls().delete_food(food.id))),
       ),
     [energy, data.categories],
   );

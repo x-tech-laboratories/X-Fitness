@@ -11,12 +11,12 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
+import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 
-// The server's backup calls; X-App's base app serves them under /api/backups/ instead.
-const backups_path = "/api/backup/";
+// The server's backup calls, which X-App's base app serves under /api/backups/ (/api/backup/ before the port).
+const backups_path = "/api/backups/";
 
 // ── Process ──────────────────────────────────────────────────────────────────
 
@@ -151,8 +151,9 @@ describe("the server process", () => {
     expect(await (await post("/api/call/add_workout_category", { name: "Chest" })).json()).toBe(id);
   });
 
-  it("refuses arguments that are neither a list nor an object", async () => {
-    expect((await post("/api/call/get_settings", "text")).status).toBe(400);
+  // A token's call whose arguments the base cannot read is refused before it runs, since it cannot tell if the user only may make it.
+  it("refuses a token arguments that are neither a list nor an object", async () => {
+    expect((await post("/api/call/get_settings", "text")).status).toBe(403);
   });
 
   it("tells every other page of a change, but not the one that made it", async () => {

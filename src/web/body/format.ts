@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_change as format_signed, format_number, to_shown, to_stored, type LengthUnit, type MassUnit } from "@x-tech-laboratories/x-libs/units";
+import { format_change as format_signed, format_number, to_shown, to_stored, type LengthUnit, type MassUnit } from "@x-tech-laboratories/x-app/units";
 
 import { skinfold_of, type BodyMetric, type MetricRole } from "../../shared/body/readings.ts";
 import { to_shown_tenth, type ShownUnits } from "../units.ts";

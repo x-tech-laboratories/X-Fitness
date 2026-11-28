@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { DatabaseSync } from "node:sqlite";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 
 import { bind_methods, open_store, type FitnessMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
@@ -34,7 +34,7 @@ function fake_page(): FitnessMethods {
   open_store(database);
   const methods = bind_methods(() => database, () => undefined);
   const calls = Object.fromEntries(Object.entries(methods).map(([name, call]) => [name, async (...args: unknown[]) => (call as (...args: unknown[]) => unknown)(...args)]));
-  set_page_api({ host: "web", calls: calls as unknown as Client<FitnessMethods>, device: null, on_change: () => () => undefined });
+  set_page_api({ host: "web", calls: calls as unknown as Client<FitnessMethods>, device: null, backups: null, on_change: () => () => undefined });
   return methods;
 }
 

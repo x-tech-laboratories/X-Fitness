@@ -2,17 +2,17 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import { CommitInput, Select, Switch } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { SettingRow } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { RecurrenceField } from "@x-tech-laboratories/x-libs/web/react/recurrence";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import { CommitInput, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { RecurrenceField } from "@x-tech-laboratories/x-app/web/react/recurrence";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import type { PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import type { TrainingSchedule } from "../../shared/schedule/model.ts";
 import { schedule_setting_defaults } from "../../shared/schedule/settings.ts";
 import { workout_setting_defaults } from "../../shared/workouts/settings.ts";
 import { use_data } from "../api.ts";
-import type { FeatureSettingsProps } from "../features.tsx";
 
 // ── Section ──────────────────────────────────────────────────────────────────
 
@@ -20,7 +20,7 @@ function schedule_of(settings: Record<string, unknown>): TrainingSchedule {
   return { ...workout_setting_defaults["workouts.schedule"], ...(settings["workouts.schedule"] as Partial<TrainingSchedule> | undefined) };
 }
 
-export function ScheduleSettings({ settings, set_setting }: FeatureSettingsProps) {
+export function ScheduleSettings({ settings, set_setting }: PageSettingsProps) {
   const library = use_data((api) => api.get_workout_library());
   const schedule = schedule_of(settings);
   const save = (change: Partial<TrainingSchedule>) => void set_setting("workouts.schedule", { ...schedule, ...change });
@@ -53,7 +53,7 @@ export function ScheduleSettings({ settings, set_setting }: FeatureSettingsProps
 
 // ── Reminders ────────────────────────────────────────────────────────────────
 
-function TrainingReminders({ settings, set_setting }: FeatureSettingsProps) {
+function TrainingReminders({ settings, set_setting }: PageSettingsProps) {
   const is_on = (settings["schedule.remind_training"] ?? schedule_setting_defaults["schedule.remind_training"]) === true;
   const time = String(settings["schedule.training_day_time"] ?? schedule_setting_defaults["schedule.training_day_time"]);
   return (

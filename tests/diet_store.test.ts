@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 
-import { migrate } from "@x-tech-laboratories/x-libs/sql";
+import { migrate } from "@x-tech-laboratories/x-app/sql";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shown_nutrients, target_of, with_shown } from "../src/shared/diet/labels.ts";
