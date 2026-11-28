@@ -51,9 +51,11 @@ Nix lib.
 
 ## Releases
 
-CI builds the Android app on every push to `main` once the tests pass, signed when the repository holds the release key
-(`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`), and keeps the APK as the run's artifact.
-A tag such as `v1.2.3` publishes it as a GitHub release, which Obtainium follows.
+Every push to `main` is a release, built once the tests pass: CI builds the Android app, signed with the key in the
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets, and the desktop app's AppImage
+and Flatpak bundle from `config/electron-builder.mjs`, then publishes them as the latest GitHub release
+`v<version>.<run>`, which [Obtainium](https://obtainium.imranr.dev/) follows, each push reading as newer. Without the
+key the Android build fails and nothing is released. `npm run dist` builds the desktop packages locally into `dist/`.
 
 ## Configuration
 
