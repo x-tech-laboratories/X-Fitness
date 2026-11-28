@@ -4,12 +4,13 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { NumberField, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Card, Cards, Facts, FormRow, Section } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Card, Cards, Facts, FormRow, Section } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
 import type { BigLift, TrainingReport } from "../../shared/calculators/store.ts";
 import {
@@ -22,7 +23,6 @@ import {
   type PlateLoad,
 } from "../../shared/calculators/training.ts";
 import { use_data } from "../api.ts";
-import { UnitNumber } from "../unit_field.tsx";
 import { format_mass, type ShownUnits } from "../units.ts";
 import { plate_text } from "./TrainingSettings.tsx";
 import { field_to_shown, field_to_stored, format_field, format_rest, format_weight } from "./units.ts";

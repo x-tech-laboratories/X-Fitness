@@ -4,7 +4,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { to_stored } from "@x-tech-laboratories/x-libs/units";
+import { parse_csv } from "@x-tech-laboratories/x-app/csv";
+import { to_stored } from "@x-tech-laboratories/x-app/units";
 
 import { normalize_names, type Exercise, type LoggedSet, type Workout, type WorkoutsDocument } from "./model.ts";
 
@@ -174,40 +175,6 @@ function convert_storage(storage: LiftosaurStorage) {
 }
 
 // ── History CSV ──────────────────────────────────────────────────────────────
-
-// RFC 4180: fields may be quoted, quotes double themselves, and a quoted field may hold commas and newlines.
-export function parse_csv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  const source = text.replace(/\r\n/g, "\n");
-
-  for (let index = 0; index < source.length; index += 1) {
-    const char = source[index]!;
-    if (quoted) {
-      if (char !== '"') field += char;
-      else if (source[index + 1] === '"') {
-        field += '"';
-        index += 1;
-      } else quoted = false;
-    } else if (char === '"') quoted = true;
-    else if (char === ",") {
-      row.push(field);
-      field = "";
-    } else if (char === "\n") {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else field += char;
-  }
-  if (field || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows.filter((cells) => cells.some((value) => value.trim() !== ""));
-}
 
 // "Bench Press, Barbell" names the equipment after the last comma.
 function equipment_of(full_name: string): string {

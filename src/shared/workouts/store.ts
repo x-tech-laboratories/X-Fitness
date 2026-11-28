@@ -3,13 +3,14 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { asc, eq, inArray, max, ne, sql, synced_tables, type SQLiteTable } from "@x-tech-laboratories/x-libs/drizzle";
-import { settings_of } from "@x-tech-laboratories/x-libs/settings";
-import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { asc, drizzle_of, eq, inArray, max, ne, sql, type SQLiteTable, synced_tables } from "@x-tech-laboratories/x-app/drizzle";
+import { settings_of } from "@x-tech-laboratories/x-app/settings";
+import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
+import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
+import { new_id } from "../ids.ts";
 import { add_category, delete_category, import_category_paths, move_category, read_categories, rename_category, save_category_refs, type Retag } from "../category_store.ts";
 import { is_in_category, known_category_ids, normalize_category_refs, placed_categories, type Category, type PlacedCategory } from "../category_tree.ts";
-import { define_feature, drizzle_of, new_id } from "../feature.ts";
 import { workouts_api } from "./api.ts";
 import { read_liftosaur_export, type LiftosaurSummary } from "./liftosaur.ts";
 import { migrations } from "./migrations/index.ts";

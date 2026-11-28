@@ -3,15 +3,15 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { parse_local } from "@x-tech-laboratories/x-libs/dates";
-import { asc, desc, eq, inArray } from "@x-tech-laboratories/x-libs/drizzle";
-import { read_stored_settings, settings_of } from "@x-tech-laboratories/x-libs/settings";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { parse_local } from "@x-tech-laboratories/x-app/dates";
+import { asc, desc, drizzle_of, eq, inArray } from "@x-tech-laboratories/x-app/drizzle";
+import { read_stored_settings, settings_of } from "@x-tech-laboratories/x-app/settings";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
+import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
 import { normalize_meals } from "../diet/model.ts";
 import { diet_setting_defaults } from "../diet/settings.ts";
 import { diet_feature } from "../diet/store.ts";
-import { define_feature, drizzle_of } from "../feature.ts";
 import { program_sessions, workouts } from "../workouts/schema.ts";
 import { workout_setting_defaults } from "../workouts/settings.ts";
 import { schedule_api } from "./api.ts";

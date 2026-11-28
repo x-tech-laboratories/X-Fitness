@@ -3,8 +3,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 
 import { use_data } from "../api.ts";
 import type { ShownUnits } from "../units.ts";

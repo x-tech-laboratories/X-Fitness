@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { migrate } from "@x-tech-laboratories/x-libs/sql";
+import { migrate } from "@x-tech-laboratories/x-app/sql";
 
 import { bind_methods, features, is_read_only, needs_upgrade, open_store, setting_defaults } from "../src/shared/store.ts";
 

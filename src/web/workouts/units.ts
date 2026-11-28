@@ -3,8 +3,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_clock } from "@x-tech-laboratories/x-libs/durations";
-import { format_number, to_shown, to_stored } from "@x-tech-laboratories/x-libs/units";
+import { format_clock } from "@x-tech-laboratories/x-app/durations";
+import { format_number, to_shown, to_stored } from "@x-tech-laboratories/x-app/units";
 
 import type { SetField } from "../../shared/workouts/model.ts";
 import type { ShownUnits } from "../units.ts";

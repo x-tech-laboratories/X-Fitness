@@ -4,19 +4,20 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useMemo, useState } from "react";
-import type { EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import { NumberField } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { FormRow, PageHeading, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
+import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import { NumberField } from "@x-tech-laboratories/x-app/web/react/controls";
+import { FormRow, PageHeading, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
+import { FormButtons } from "@x-tech-laboratories/x-app/web/react/forms";
+import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
+import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
 import { by_id, food_label, normalize_recipe, nutrients, recipe_nutrients_per_serving, type FoodsById, type Ingredient, type Nutrients, type Recipe } from "../../shared/diet/model.ts";
 import type { DietData } from "../../shared/diet/store.ts";
-import { attempt, calls } from "../api.ts";
+import { attempt_value, calls } from "../api.ts";
 import { CategorizedSelect, CategoryEditor, CategoryFilterSelect, CategoryPaths, category_paths_text, GroupToggle, use_category_view, type ListRow } from "../categories.tsx";
-import { FormButtons } from "../forms.tsx";
-import { confirm_delete, row_actions_column } from "../rows.tsx";
 import { format_amount, format_nutrient } from "./format.ts";
 import { FoodUnitSelect } from "./widgets.tsx";
 
@@ -68,7 +69,7 @@ export function RecipeForm({ initial, data, energy, on_done }: { initial: Recipe
 
   async function save(): Promise<void> {
     set_saving(true);
-    const id = await attempt(() => calls().save_recipe({ ...recipe, categories: recipe.categories }), `Saved ${recipe.name.trim()}`);
+    const id = await attempt_value(() => calls().save_recipe({ ...recipe, categories: recipe.categories }), `Saved ${recipe.name.trim()}`);
     set_saving(false);
     if (id) on_done();
   }
@@ -138,8 +139,8 @@ export function RecipesTab({ data, energy }: { data: DietData; energy: EnergyUni
       row_actions_column<ListRow<Recipe>>({
         name: (row) => row.item.name,
         edit: (row) => set_editing(row.item),
-        history: (row) => ({ kind: "recipe", item_id: row.item.id }),
-        remove: (row) => confirm_delete("Delete recipe", `Delete ${row.item.name}? Diary entries that use it will show it as deleted.`, () => attempt(() => calls().delete_recipe(row.item.id))),
+        history: (row) => <HistoryButton kind="recipe" item_id={row.item.id} name={row.item.name} />,
+        remove: (row) => confirm_delete("Delete recipe", `Delete ${row.item.name}? Diary entries that use it will show it as deleted.`, () => attempt_value(() => calls().delete_recipe(row.item.id))),
         width: 150,
       }),
     ];

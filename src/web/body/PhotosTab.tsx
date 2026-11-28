@@ -4,22 +4,22 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useRef, useState } from "react";
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { shrink_picture } from "@x-tech-laboratories/x-libs/web/pictures";
-import { Segmented, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Dialog, open_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { FormRow, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { MediaGrid, MediaTile } from "@x-tech-laboratories/x-libs/web/react/media";
-import { MenuButton } from "@x-tech-laboratories/x-libs/web/react/menu_button";
-import { use_pref } from "@x-tech-laboratories/x-libs/web/react/prefs";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
+import { shrink_picture } from "@x-tech-laboratories/x-app/web/pictures";
+import { Segmented, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Dialog, open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { FormRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { MediaGrid, MediaTile } from "@x-tech-laboratories/x-app/web/react/media";
+import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
+import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { HistoryButton, open_item_history } from "@x-tech-laboratories/x-app/app/web/item_history";
+import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
 import { photo_poses, pose_label, type PhotoPose, type PhotoSummary } from "../../shared/body/photos.ts";
 import { calls, succeeds, use_data } from "../api.ts";
-import { HistoryButton, open_item_history } from "../history/HistoryView.tsx";
-import { confirm_delete } from "../rows.tsx";
 
 // ── Pictures ─────────────────────────────────────────────────────────────────
 

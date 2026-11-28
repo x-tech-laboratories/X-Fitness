@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 
-import { migrate } from "@x-tech-laboratories/x-libs/sql";
+import { migrate } from "@x-tech-laboratories/x-app/sql";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bind_methods, features, open_store, setting_defaults, sync_engine } from "../src/shared/store.ts";

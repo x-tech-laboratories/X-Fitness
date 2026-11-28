@@ -4,19 +4,18 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { LineChart } from "@x-tech-laboratories/x-libs/web/react/charts";
-import { ChipField } from "@x-tech-laboratories/x-libs/web/react/chip_field";
-import { Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Cards, PageHeading, Section, Tile, Tiles, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { day_of_epoch, epoch_of_day, today } from "@x-tech-laboratories/x-app/dates";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { LineChart } from "@x-tech-laboratories/x-app/web/react/charts";
+import { ChipField } from "@x-tech-laboratories/x-app/web/react/chip_field";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Cards, PageHeading, Section, Tile, Tiles, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 
 import { average_days, type BodyMetric } from "../../shared/body/readings.ts";
 import type { BodyReport, HistoryDay } from "../../shared/body/store.ts";
 import { use_data } from "../api.ts";
-import { day_of, epoch_of } from "../dates.ts";
 import type { ShownUnits } from "../units.ts";
 import { MetricSparkCard, readings_of } from "./cards.tsx";
 import { format_change, format_value, to_shown_value, unit_of } from "./format.ts";
@@ -31,7 +30,7 @@ function MetricReport({ report, units }: { report: BodyReport; units: ShownUnits
   const { metric, stats, goal } = report;
   if (!stats) return <Empty title={`No ${metric.name} readings in this range.`} />;
   const format = (value: number) => format_value(metric, value, units);
-  const shown = (points: BodyReport["series"]) => points.map((point): [number, number] => [epoch_of(point.date), to_shown_value(metric, point.value, units)]);
+  const shown = (points: BodyReport["series"]) => points.map((point): [number, number] => [epoch_of_day(point.date), to_shown_value(metric, point.value, units)]);
   const unit = unit_of(metric, units);
 
   return (
@@ -50,7 +49,7 @@ function MetricReport({ report, units }: { report: BodyReport; units: ShownUnits
       <LineChart
         title={`${metric.name}${unit ? ` (${unit})` : ""}`}
         scale="fit"
-        format_time={day_of}
+        format_time={day_of_epoch}
         series={[
           { label: "Readings", color: "var(--series-1)", draw: "dots", points: shown(report.series) },
           ...(report.average.length > 1 ? [{ label: `${average_days}-day average`, color: "var(--series-2)", points: shown(report.average) }] : []),
@@ -104,11 +103,11 @@ function CompareChart({ metrics, history }: { metrics: BodyMetric[]; history: Hi
       <LineChart
         title="Change since the start of the range (%)"
         scale="fit"
-        format_time={day_of}
+        format_time={day_of_epoch}
         series={shown.map((metric, index) => {
           const readings = readings_of(metric, history);
           const start = readings[0]![1];
-          return { label: metric.name, color: compare_colors[index]!, points: readings.map(([date, value]): [number, number] => [epoch_of(date), start ? ((value - start) / start) * 100 : 0]) };
+          return { label: metric.name, color: compare_colors[index]!, points: readings.map(([date, value]): [number, number] => [epoch_of_day(date), start ? ((value - start) / start) * 100 : 0]) };
         })}
         format={(value) => `${value > 0 ? "+" : ""}${format_number(value)}%`}
         empty_message="Pick metrics with two or more readings in this range."

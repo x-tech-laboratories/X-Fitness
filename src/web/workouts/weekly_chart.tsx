@@ -3,8 +3,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { BarChart, Strip } from "@x-tech-laboratories/x-libs/web/react/charts";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { BarChart, Strip } from "@x-tech-laboratories/x-app/web/react/charts";
 
 import type { DayActivity, WeekTotals } from "../../shared/workouts/reports.ts";
 import type { ShownUnits } from "../units.ts";

@@ -2,7 +2,6 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it } from "vitest";
 
-import { prune_history } from "../src/shared/history/store.ts";
 import { bind_methods, open_store, sync_engine } from "../src/shared/store.ts";
 
 function open_methods() {
@@ -78,9 +77,20 @@ describe("history", () => {
     const { database, store } = open_methods();
     const squat = store.save_exercise({ name: "Squat", measurement: "weight" });
     store.save_exercise({ id: squat, name: "Back Squat", measurement: "weight" });
-    store.set_setting("history.keep_days", 30);
+    store.set_setting("history_days", 30);
+    database.prepare("UPDATE exercise_history_versions SET changed_at = '2000-01-01T00:00:00.000Z' WHERE kind = 'created'").run();
 
-    prune_history(database, Date.now() + 60 * 24 * 60 * 60 * 1000);
+    open_store(database);
     expect(store.list_item_history("exercise", squat).map((version) => version.item_name)).toEqual(["Back Squat"]);
+  });
+
+  it("moves the days an older version kept under history.keep_days to history_days, once", () => {
+    const { database, store } = open_methods();
+    database.prepare("INSERT INTO settings (key, value) VALUES ('history.keep_days', '45')").run();
+
+    open_store(database);
+
+    expect(store.get_settings()).toMatchObject({ history_days: 45 });
+    expect(store.get_settings()).not.toHaveProperty("history.keep_days");
   });
 });

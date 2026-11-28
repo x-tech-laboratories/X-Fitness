@@ -3,8 +3,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { Section, Tile, Tiles } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { Section, Tile, Tiles } from "@x-tech-laboratories/x-app/web/react/layout";
 import type { ReactNode } from "react";
 
 import type { CalculationsReport } from "../../shared/calculators/store.ts";

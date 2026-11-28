@@ -4,19 +4,19 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { NumberField, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Dialog, open_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { FormRow, RowActions, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Dialog, open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { FormRow, RowActions, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { DayStepper, use_day } from "@x-tech-laboratories/x-app/web/react/day";
+import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
+import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
 import { metric_kinds, metric_roles, skinfold_of, type BodyMetric, type MetricKind, type MetricRole } from "../../shared/body/readings.ts";
 import type { DayRow, MetricSummary } from "../../shared/body/store.ts";
-import { attempt, calls, succeeds, use_data } from "../api.ts";
-import { DayStepper, use_day } from "../day.tsx";
-import { HistoryButton } from "../history/HistoryView.tsx";
-import { confirm_delete, row_actions_column } from "../rows.tsx";
+import { attempt_value, calls, succeeds, use_data } from "../api.ts";
 import { format_mass, type ShownUnits } from "../units.ts";
 import { format_change, format_value, to_shown_value, to_stored_value, unit_of } from "./format.ts";
 import { SkinfoldDiagram, SkinfoldWhere } from "./SkinfoldDiagram.tsx";
@@ -141,7 +141,7 @@ function save_reading(row: ReadingRow, shown: number | null): void {
   const current = row.value === null ? null : to_shown_value(row.metric, row.value, row.units);
   // Leaving the field as it was must not round the stored value to what is shown.
   if (shown === current) return;
-  void attempt(() => calls().set_body_reading(row.metric.id, row.date, shown === null ? null : to_stored_value(row.metric, shown, row.units)));
+  void attempt_value(() => calls().set_body_reading(row.metric.id, row.date, shown === null ? null : to_stored_value(row.metric, shown, row.units)));
 }
 
 // Previous and Goal hide on a phone, leaving each metric one line of its name, reading and Edit.
@@ -225,7 +225,7 @@ export function MetricsTab({ units }: { units: ShownUnits }) {
                 rows={2}
                 defaultValue={loaded.comment}
                 onBlur={(event) => {
-                  if (event.currentTarget.value.trim() !== loaded.comment) void attempt(() => calls().set_body_note(loaded.date, event.currentTarget.value));
+                  if (event.currentTarget.value.trim() !== loaded.comment) void attempt_value(() => calls().set_body_note(loaded.date, event.currentTarget.value));
                 }}
               />
             </label>

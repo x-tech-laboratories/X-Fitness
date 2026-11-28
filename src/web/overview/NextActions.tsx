@@ -2,13 +2,13 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_local, has_time, parse_local, relative_day_label } from "@x-tech-laboratories/x-libs/dates";
-import { until } from "@x-tech-laboratories/x-libs/web/format";
-import { Badge } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Section } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { use_now } from "@x-tech-laboratories/x-libs/web/react/time";
+import { format_local, has_time, parse_local, relative_day_label } from "@x-tech-laboratories/x-app/dates";
+import { until } from "@x-tech-laboratories/x-app/web/format";
+import { Badge } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Section } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { use_now } from "@x-tech-laboratories/x-app/web/react/time";
 
 import type { NextAction } from "../../shared/schedule/model.ts";
 import { use_data } from "../api.ts";

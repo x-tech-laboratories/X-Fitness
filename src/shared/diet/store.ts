@@ -3,14 +3,15 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { add_days, format_local, parse_local } from "@x-tech-laboratories/x-libs/dates";
-import { asc, between, eq, sql, synced_tables, type InferInsertModel, type InferSelectModel } from "@x-tech-laboratories/x-libs/drizzle";
-import { read_setting as read_stored_setting, read_stored_settings, settings_of } from "@x-tech-laboratories/x-libs/settings";
-import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { add_days, format_local, parse_local } from "@x-tech-laboratories/x-app/dates";
+import { asc, between, drizzle_of, eq, type InferInsertModel, type InferSelectModel, sql, synced_tables } from "@x-tech-laboratories/x-app/drizzle";
+import { read_setting as read_stored_setting, read_stored_settings, settings_of } from "@x-tech-laboratories/x-app/settings";
+import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
+import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
+import { new_id } from "../ids.ts";
 import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "../category_store.ts";
 import { known_category_ids, placed_categories, type PlacedCategory } from "../category_tree.ts";
-import { define_feature, drizzle_of, new_id } from "../feature.ts";
 import { diet_api } from "./api.ts";
 import { label_preset_of, preset_target, shown_nutrients, target_of, target_preset_of, target_source, type TargetSource } from "./labels.ts";
 import { search_foods, type LookupReply } from "./lookup.ts";
@@ -314,7 +315,8 @@ export const diet_feature = define_feature({
   id: "diet",
   migrations: migrations.map((migration) => migration.statements),
   tables: synced_tables(diet_tables),
-  settings: settings_of(diet_setting_defaults),
+  // The USDA key is another service's: read hidden, kept when the hidden value comes back, and left out of an export.
+  settings: { ...settings_of(diet_setting_defaults), "diet.usda_api_key": { default: "", secret: true } },
   api: diet_api,
   methods: {
     get_diet,

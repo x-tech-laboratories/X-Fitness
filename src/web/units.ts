@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_change, format_number, to_shown, type DistanceUnit, type EnergyUnit, type LengthUnit, type MassUnit, type Unit } from "@x-tech-laboratories/x-libs/units";
+import { format_change, format_number, to_shown, type DistanceUnit, type EnergyUnit, type LengthUnit, type MassUnit, type Unit } from "@x-tech-laboratories/x-app/units";
 
 // ── Units ────────────────────────────────────────────────────────────────────
 

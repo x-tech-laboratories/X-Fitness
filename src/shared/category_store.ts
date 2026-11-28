@@ -3,12 +3,12 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { asc, eq } from "@x-tech-laboratories/x-libs/drizzle";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { asc, drizzle_of, eq } from "@x-tech-laboratories/x-app/drizzle";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
+import { new_id } from "./ids.ts";
 import { category_subtree, children_of_category, next_category_position, normalize_category_name, placed_categories, resolve_category_refs, sibling_named, split_category_path, type Category } from "./category_tree.ts";
 import type { diet_categories } from "./diet/schema.ts";
-import { drizzle_of, new_id } from "./feature.ts";
 import type { workout_categories } from "./workouts/schema.ts";
 
 // ── Tables ───────────────────────────────────────────────────────────────────

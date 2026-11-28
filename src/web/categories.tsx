@@ -5,17 +5,17 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { TreeChipField } from "@x-tech-laboratories/x-libs/web/react/chip_field";
-import { Select, TreeSelect } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { PathText } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { use_pref } from "@x-tech-laboratories/x-libs/web/react/prefs";
-import { Empty } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type RowGroup, type Sorting, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { move_for_drop } from "@x-tech-laboratories/x-libs/web/tree";
+import { TreeChipField } from "@x-tech-laboratories/x-app/web/react/chip_field";
+import { Select, TreeSelect } from "@x-tech-laboratories/x-app/web/react/controls";
+import { PathText } from "@x-tech-laboratories/x-app/web/react/layout";
+import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
+import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type RowGroup, type Sorting, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { move_for_drop } from "@x-tech-laboratories/x-app/web/tree";
+import { AddNameForm, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
+import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
 import { category_path, category_path_text, category_subtree, is_in_category, shown_separator, uncategorized, type Category, type PlacedCategory } from "../shared/category_tree.ts";
-import { AddNameForm, use_rename } from "./forms.tsx";
-import { confirm_delete, row_actions_column } from "./rows.tsx";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 

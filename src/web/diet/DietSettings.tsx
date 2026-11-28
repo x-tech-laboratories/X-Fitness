@@ -2,8 +2,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { CommitInput, NumberField, Select, Switch } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { moved, RowActions, SettingRow } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { CommitInput, NumberField, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { moved, RowActions, SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import type { PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import {
   is_shown,
@@ -21,14 +22,13 @@ import {
 } from "../../shared/diet/labels.ts";
 import { normalize_meals, nutrient_keys, nutrients, target_key, type Meal, type NutrientGroup } from "../../shared/diet/model.ts";
 import { schedule_setting_defaults } from "../../shared/schedule/settings.ts";
-import type { FeatureSettingsProps } from "../features.tsx";
 import { shown_units } from "../units.ts";
 import { field_value, format_amount, format_nutrient, shown_unit, to_shown_value, to_stored_value } from "./format.ts";
 
 // ── Label and targets ────────────────────────────────────────────────────────
 
 // The two presets, each with a way back to it once nutrients have been changed by hand.
-export function LabelSettings({ settings, set_setting }: FeatureSettingsProps) {
+export function LabelSettings({ settings, set_setting }: PageSettingsProps) {
   const changed_shown = Object.keys(shown_overrides(settings)).length;
   const changed_targets = nutrient_keys.filter((key) => target_override(settings, key) !== null && !plan_keys(settings).includes(key));
   return (
@@ -58,7 +58,7 @@ export function LabelSettings({ settings, set_setting }: FeatureSettingsProps) {
 }
 
 // One row per nutrient in a group: whether it shows, and its target, 0 meaning none.
-export function NutrientSettings({ settings, set_setting, group }: FeatureSettingsProps & { group: NutrientGroup }) {
+export function NutrientSettings({ settings, set_setting, group }: PageSettingsProps & { group: NutrientGroup }) {
   const energy = shown_units(settings).energy;
   return (
     <>
@@ -117,7 +117,7 @@ export function NutrientSettings({ settings, set_setting, group }: FeatureSettin
 
 // The meals in order, each with the time a new entry starts falling in it and its share of the energy target; an entry
 // in a meal removed goes by the time it was logged.
-export function MealSettings({ settings, set_setting }: FeatureSettingsProps) {
+export function MealSettings({ settings, set_setting }: PageSettingsProps) {
   const meals = normalize_meals(settings["diet.meals"]);
   const save = (next: Meal[]) => void set_setting("diet.meals", next);
   const change = (index: number, changes: Partial<Meal>) => save(meals.map((meal, position) => (position === index ? { ...meal, ...changes } : meal)));
@@ -163,7 +163,7 @@ export function MealSettings({ settings, set_setting }: FeatureSettingsProps) {
 
 // ── Lookup and grocery ───────────────────────────────────────────────────────
 
-export function LookupSettings({ settings, set_setting }: FeatureSettingsProps) {
+export function LookupSettings({ settings, set_setting }: PageSettingsProps) {
   return (
     <SettingRow
       label="USDA FoodData Central API key"
@@ -184,7 +184,7 @@ export function LookupSettings({ settings, set_setting }: FeatureSettingsProps) 
   );
 }
 
-export function GrocerySettings({ settings, set_setting }: FeatureSettingsProps) {
+export function GrocerySettings({ settings, set_setting }: PageSettingsProps) {
   return (
     <SettingRow label="Prefill grocery comments from the food" hint="A new grocery line's comment starts as the food's own comment; the line's copy can be edited without touching the food.">
       <Switch label="Prefill grocery comments from the food" checked={settings["diet.prefill_grocery_comment"] === true} on_change={(on) => set_setting("diet.prefill_grocery_comment", on)} />

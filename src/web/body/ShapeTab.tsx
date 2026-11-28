@@ -3,17 +3,17 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { add_months, format_local, parse_local, today } from "@x-tech-laboratories/x-libs/dates";
-import { ColorPicker, Segmented, Switch } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { add_months, format_local, parse_local, today } from "@x-tech-laboratories/x-app/dates";
+import { ColorPicker, Segmented, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { use_day } from "@x-tech-laboratories/x-app/web/react/day";
 
 import { body_setting_defaults } from "../../shared/body/settings.ts";
 import { shape_roles, shared_measures, type BodyFit, type BodyMeasures, type BodyModel, type FitLine } from "../../shared/body/shape.ts";
 import type { BodyShape } from "../../shared/body/store.ts";
-import { attempt, set_setting, use_data } from "../api.ts";
-import { use_day } from "../day.tsx";
+import { attempt_value, set_setting, use_data } from "../api.ts";
 import type { ShownUnits } from "../units.ts";
 import { BodyViewer, create_view_link, load_body_model, type Look } from "./BodyViewer.tsx";
 import { format_value } from "./format.ts";
@@ -148,7 +148,7 @@ function use_looks(saved: unknown): [Looks, (name: LayerName, look: Look) => voi
     () => () => {
       if (!pending.current) return;
       clearTimeout(pending.current);
-      void attempt(() => set_setting(looks_key, latest.current));
+      void attempt_value(() => set_setting(looks_key, latest.current));
     },
     [],
   );
@@ -159,7 +159,7 @@ function use_looks(saved: unknown): [Looks, (name: LayerName, look: Look) => voi
     if (pending.current) clearTimeout(pending.current);
     pending.current = setTimeout(() => {
       pending.current = null;
-      void attempt(() => set_setting(looks_key, latest.current));
+      void attempt_value(() => set_setting(looks_key, latest.current));
     }, save_delay);
   }
 

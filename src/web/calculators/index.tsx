@@ -2,13 +2,13 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { NumberField, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import type { SettingsSection } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { PageHeading, SettingRow } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
+import { PageHeading, SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import type { AppSubpage, PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import { use_settings } from "../api.ts";
-import type { FeaturePage, FeatureSettingsProps } from "../features.tsx";
 import type { BmrFormula } from "../../shared/calculators/formulas.ts";
 import { shown_units } from "../units.ts";
 import { CalculateTab } from "./CalculateTab.tsx";
@@ -16,7 +16,7 @@ import { bmr_formula_options } from "./options.ts";
 
 // ── View ─────────────────────────────────────────────────────────────────────
 
-export const calculators_pages: FeaturePage[] = [{ id: "calculate", label: "Calculators" }];
+export const calculators_pages: AppSubpage[] = [{ id: "calculate", label: "Calculators" }];
 
 export function CalculatorsView() {
   const settings = use_settings();
@@ -36,7 +36,7 @@ export function CalculatorsView() {
 // ── Settings ─────────────────────────────────────────────────────────────────
 
 // The basal rate's formula and how far back the measured energy reads; activity and the energy source are on Goals.
-function CalculatorSettings({ settings, set_setting }: FeatureSettingsProps) {
+function CalculatorSettings({ settings, set_setting }: PageSettingsProps) {
   return (
     <>
       <SettingRow label="BMR formula" hint="Katch-McArdle works from lean mass, so it needs a body fat; without one Mifflin-St Jeor is used.">
@@ -49,7 +49,7 @@ function CalculatorSettings({ settings, set_setting }: FeatureSettingsProps) {
   );
 }
 
-export function calculators_settings(props: FeatureSettingsProps): SettingsSection[] {
+export function calculators_settings(props: PageSettingsProps): SettingsSection[] {
   return [
     {
       id: "calculators",

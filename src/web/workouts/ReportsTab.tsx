@@ -4,19 +4,18 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import { today as today_here } from "@x-tech-laboratories/x-libs/dates";
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { Donut, LineChart, Sparkline } from "@x-tech-laboratories/x-libs/web/react/charts";
-import { Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Card, Cards, Facts, Section, Stack } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { epoch_of_day, today as today_here } from "@x-tech-laboratories/x-app/dates";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { Donut, LineChart, Sparkline } from "@x-tech-laboratories/x-app/web/react/charts";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Card, Cards, Facts, Section, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 
 import { measurement_of, type Exercise, type LoggedSet, type Measurement } from "../../shared/workouts/model.ts";
 import type { ExerciseStats, TrendMetric, TrendPoint, WeekTotals } from "../../shared/workouts/reports.ts";
 import type { WorkoutLibrary } from "../../shared/workouts/store.ts";
 import { use_data } from "../api.ts";
-import { epoch_of } from "../dates.ts";
 import type { ShownUnits } from "../units.ts";
 import { ExerciseSelect } from "./controls.tsx";
 import { field_to_shown, format_field, format_weight } from "./units.ts";
@@ -140,7 +139,7 @@ function ExerciseReportPanel({ exercise_id, units }: { exercise_id: string; unit
             <LineChart
               title={`${metric.label} per session`}
               format={format}
-              series={[{ label: metric.label, color: "var(--series-1)", points: data.trend.map((point): [number, number] => [epoch_of(point.date), point[metric.key]]) }]}
+              series={[{ label: metric.label, color: "var(--series-1)", points: data.trend.map((point): [number, number] => [epoch_of_day(point.date), point[metric.key]]) }]}
             />
             {data.history.length === 0 ? (
               <Empty title="Not done yet." />
@@ -204,7 +203,7 @@ export function ReportsTab({ library, units, weekly_target, week_start, today }:
       id: "recent",
       cell: (row) => {
         const key = spark_metrics[row.exercise.measurement];
-        return <Sparkline scale="fit" top={0} color="var(--series-1)" label={`${row.exercise.name}, last ${row.trend.length} sessions`} points={row.trend.map((point): [number, number] => [epoch_of(point.date), point[key]])} />;
+        return <Sparkline scale="fit" top={0} color="var(--series-1)" label={`${row.exercise.name}, last ${row.trend.length} sessions`} points={row.trend.map((point): [number, number] => [epoch_of_day(point.date), point[key]])} />;
       },
     },
     { label: "Sets", cell: (row) => row.stats.sets },

@@ -3,9 +3,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { ProgressBar } from "@x-tech-laboratories/x-libs/web/react/progress";
-import { use_countdown, type CountdownControls } from "@x-tech-laboratories/x-libs/web/react/time";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { ProgressBar } from "@x-tech-laboratories/x-app/web/react/progress";
+import { use_countdown, type CountdownControls } from "@x-tech-laboratories/x-app/web/react/time";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 
 import { format_rest } from "./units.ts";
 

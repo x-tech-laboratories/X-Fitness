@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { DatabaseSync } from "node:sqlite";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { today } from "@x-tech-laboratories/x-libs/dates";
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { Dialogs } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Toasts } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { today } from "@x-tech-laboratories/x-app/dates";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Toasts } from "@x-tech-laboratories/x-app/web/react/toasts";
 
 import { bind_methods, open_store, type FitnessMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
 import { DietView } from "../src/web/diet/index.tsx";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { SettingsView } from "./fitness_pages.tsx";
 
 afterEach(() => {
   cleanup();
@@ -31,7 +31,7 @@ function start(settings: Record<string, unknown> = {}) {
   const calls = Object.fromEntries(
     Object.entries(methods).map(([name, call]) => [name, vi.fn(async (...args: unknown[]) => (call as (...args: unknown[]) => unknown)(...args))]),
   ) as unknown as Client<FitnessMethods>;
-  set_page_api({ host: "web", calls, device: null, on_change: () => () => undefined });
+  set_page_api({ host: "web", calls, device: null, backups: null, on_change: () => () => undefined });
   return { methods, calls };
 }
 

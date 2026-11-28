@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { DatabaseSync } from "node:sqlite";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { Dialogs } from "@x-tech-laboratories/x-libs/web/react/dialog";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
 
 import { bind_methods, open_store, type FitnessMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
 import { BodyView } from "../src/web/body/index.tsx";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { SettingsView } from "./fitness_pages.tsx";
 
 // The page's calls answered by a real store on a throwaway database, as a host would.
 function fake_page(): FitnessMethods {
@@ -19,7 +19,7 @@ function fake_page(): FitnessMethods {
   open_store(database);
   const methods = bind_methods(() => database, () => undefined);
   const calls = Object.fromEntries(Object.entries(methods).map(([name, call]) => [name, async (...args: unknown[]) => (call as (...args: unknown[]) => unknown)(...args)]));
-  set_page_api({ host: "web", calls: calls as unknown as Client<FitnessMethods>, device: null, on_change: () => () => undefined });
+  set_page_api({ host: "web", calls: calls as unknown as Client<FitnessMethods>, device: null, backups: null, on_change: () => () => undefined });
   return methods;
 }
 

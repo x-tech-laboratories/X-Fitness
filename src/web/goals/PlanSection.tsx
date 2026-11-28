@@ -3,17 +3,17 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { shift_day, today } from "@x-tech-laboratories/x-libs/dates";
-import { convert, format_measure, format_number, to_stored } from "@x-tech-laboratories/x-libs/units";
-import { Segmented, Select, Switch } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Facts, Section, SettingRow, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { shift_day, today } from "@x-tech-laboratories/x-app/dates";
+import { convert, format_measure, format_number, to_stored } from "@x-tech-laboratories/x-app/units";
+import { Segmented, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Facts, Section, SettingRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
 import { daily_energy_change, least_logged_days, type Activity, type GoalKey } from "../../shared/calculators/formulas.ts";
 import type { CalculatedGoal, CalculationsReport } from "../../shared/calculators/store.ts";
-import { attempt, calls, set_setting } from "../api.ts";
+import { attempt_value, calls, set_setting } from "../api.ts";
 import { activity_options } from "../calculators/options.ts";
-import { UnitNumber } from "../unit_field.tsx";
 import { format_mass, format_mass_change, to_shown_tenth, type ShownUnits } from "../units.ts";
 import { distance_words } from "./wording.ts";
 
@@ -173,7 +173,7 @@ function differs(goal: CalculatedGoal): boolean {
 }
 
 async function apply_once(keys: GoalKey[]): Promise<void> {
-  const changed = await attempt(() => calls().apply_calculated_goals(keys, today()));
+  const changed = await attempt_value(() => calls().apply_calculated_goals(keys, today()));
   if (changed === undefined) return;
   toast(changed === 0 ? "The daily targets already match the plan." : `Set ${changed} daily target${changed === 1 ? "" : "s"} from the plan.`, { tone: "good" });
 }

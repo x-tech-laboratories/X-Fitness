@@ -1,23 +1,23 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { DatabaseSync } from "node:sqlite";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { Dialogs } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Toasts } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Toasts } from "@x-tech-laboratories/x-app/web/react/toasts";
 
 import { bind_methods, open_store, type FitnessMethods } from "../src/shared/store.ts";
 import { forget_wger_index } from "../src/shared/workouts/wger.ts";
 import { calls, set_page_api } from "../src/web/api.ts";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { SettingsView } from "./fitness_pages.tsx";
 import { WorkoutsView } from "../src/web/workouts/index.tsx";
 
 // jsdom cannot draw, so a picture is "shrunk" to a fixed small one.
 const shrunk = "data:image/webp;base64,UklGRg==";
-vi.mock("@x-tech-laboratories/x-libs/web/pictures", () => ({ shrink_picture: vi.fn(async () => shrunk) }));
+vi.mock("@x-tech-laboratories/x-app/web/pictures", () => ({ shrink_picture: vi.fn(async () => shrunk) }));
 
 afterEach(() => {
   cleanup();
@@ -33,7 +33,7 @@ function open_page(settings: Record<string, unknown> = {}) {
   const store = bind_methods(() => database, () => undefined);
   for (const [key, value] of Object.entries(settings)) store.set_setting(key, value);
   const calls = Object.fromEntries(Object.entries(store).map(([name, method]) => [name, async (...args: unknown[]) => (method as (...args: unknown[]) => unknown)(...args)])) as Client<FitnessMethods>;
-  set_page_api({ host: "web", calls, device: null, on_change: () => () => undefined });
+  set_page_api({ host: "web", calls, device: null, backups: null, on_change: () => () => undefined });
   return store;
 }
 

@@ -4,16 +4,16 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useMemo, useState } from "react";
-import { CommitInput, NumberField } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { use_pref } from "@x-tech-laboratories/x-libs/web/react/prefs";
-import { Empty } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
+import { CommitInput, NumberField } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
+import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
 
 import { by_id, food_label, food_units, normalize_names, type Food, type GroceryItem } from "../../shared/diet/model.ts";
 import type { DietData, GroceryChanges } from "../../shared/diet/store.ts";
-import { attempt, calls } from "../api.ts";
+import { attempt_value, calls } from "../api.ts";
 import { CategorizedSelect, category_groups, GroupToggle, type ListRow } from "../categories.tsx";
 
 // ── Lines ────────────────────────────────────────────────────────────────────
@@ -33,7 +33,7 @@ function LineCombo({ label, value, suggestions, on_save }: { label: string; valu
 }
 
 function update(id: string, changes: GroceryChanges): void {
-  void attempt(() => calls().update_grocery_item(id, changes));
+  void attempt_value(() => calls().update_grocery_item(id, changes));
 }
 
 // ── Adding ───────────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ function AddLine({ data, foods, prefill_comment }: { data: DietData; foods: Reco
 
   async function add(): Promise<void> {
     if (!food_id) return;
-    const id = await attempt(() => calls().add_grocery_item({ food_id, amount: amount ?? 1, unit, brand, comment }));
+    const id = await attempt_value(() => calls().add_grocery_item({ food_id, amount: amount ?? 1, unit, brand, comment }));
     if (!id) return;
     set_food_id("");
     set_amount(1);
@@ -114,7 +114,7 @@ export function GroceryTab({ data, settings }: { data: DietData; settings: Recor
         width: 100,
         cell: ({ item }) => (
           <div className="row-actions">
-            <button type="button" className="danger" aria-label={`Remove ${name_of(item)}`} onClick={() => void attempt(() => calls().remove_grocery_item(item.id))}>Remove</button>
+            <button type="button" className="danger" aria-label={`Remove ${name_of(item)}`} onClick={() => void attempt_value(() => calls().remove_grocery_item(item.id))}>Remove</button>
           </div>
         ),
       },
@@ -132,7 +132,7 @@ export function GroceryTab({ data, settings }: { data: DietData; settings: Recor
       <AddLine data={data} foods={foods} prefill_comment={settings["diet.prefill_grocery_comment"] === true} />
       <Toolbar>
         <GroupToggle checked={grouped} on_change={set_grouped} />
-        <button type="button" disabled={done_count === 0} onClick={() => void attempt(() => calls().clear_bought_groceries())}>Clear checked ({done_count})</button>
+        <button type="button" disabled={done_count === 0} onClick={() => void attempt_value(() => calls().clear_bought_groceries())}>Clear checked ({done_count})</button>
       </Toolbar>
       {data.grocery.length === 0 ? <Empty title="Nothing on the list." /> : <DataTable caption="Grocery list" columns={columns} rows={rows} groups={groups} row_key={(row) => row.key} wrap_class="fit" />}
     </div>

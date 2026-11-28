@@ -3,11 +3,12 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { and, asc, count, desc, eq, gte, inArray, lte, max, ne, sql, synced_tables } from "@x-tech-laboratories/x-libs/drizzle";
-import { read_setting, settings_of } from "@x-tech-laboratories/x-libs/settings";
-import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { and, asc, count, desc, drizzle_of, eq, gte, inArray, lte, max, ne, sql, synced_tables } from "@x-tech-laboratories/x-app/drizzle";
+import { read_setting, settings_of } from "@x-tech-laboratories/x-app/settings";
+import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
+import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
-import { define_feature, drizzle_of, new_id } from "../feature.ts";
+import { new_id } from "../ids.ts";
 import { body_api } from "./api.ts";
 import { migrations } from "./migrations/index.ts";
 import {

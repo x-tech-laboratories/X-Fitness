@@ -3,15 +3,15 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { CommitInput, NumberField, Select, Switch } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { SettingRow } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import { CommitInput, NumberField, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import type { PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
+import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
 import { bar_and_plates } from "../../shared/calculators/training.ts";
 import type { Measurement } from "../../shared/workouts/model.ts";
 import { use_data } from "../api.ts";
-import type { FeatureSettingsProps } from "../features.tsx";
-import { UnitNumber } from "../unit_field.tsx";
 import { lifted_mass_unit, shown_units, type ShownUnits } from "../units.ts";
 import { field_to_shown, field_to_stored } from "./units.ts";
 
@@ -22,7 +22,7 @@ export function plate_text(plate: number, units: ShownUnits): string {
   return String(field_to_shown("weight", plate, units));
 }
 
-function Plates({ settings, set_setting }: FeatureSettingsProps) {
+function Plates({ settings, set_setting }: PageSettingsProps) {
   const units = shown_units(settings);
   const { bar, plates } = bar_and_plates(lifted_mass_unit(settings), settings["calculators.bar_weight"], settings["calculators.plates"]);
   const shown_plates = plates.map((plate) => plate_text(plate, units)).join(", ");
@@ -64,7 +64,7 @@ const picks: { key: string; label: string; measurement: Measurement; hint: strin
   { key: "calculators.running_exercise", label: "Running exercise", measurement: "cardio", hint: "The runs VO2max, race times and the energy of runs by their pace are read from." },
 ];
 
-function ExercisePicks({ settings, set_setting }: FeatureSettingsProps) {
+function ExercisePicks({ settings, set_setting }: PageSettingsProps) {
   const library = use_data((api) => api.get_workout_library());
   return (
     <Loaded resource={library}>
@@ -97,7 +97,7 @@ const met_rows: { key: string; label: string }[] = [
   { key: "calculators.met_cardio", label: "Cardio" },
 ];
 
-function WorkoutEnergySettings({ settings, set_setting }: FeatureSettingsProps) {
+function WorkoutEnergySettings({ settings, set_setting }: PageSettingsProps) {
   return (
     <>
       {met_rows.map((row) => {
@@ -117,7 +117,7 @@ function WorkoutEnergySettings({ settings, set_setting }: FeatureSettingsProps) 
 
 // ── Section ──────────────────────────────────────────────────────────────────
 
-export function TrainingSettings(props: FeatureSettingsProps) {
+export function TrainingSettings(props: PageSettingsProps) {
   return (
     <>
       <Plates {...props} />

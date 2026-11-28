@@ -3,11 +3,11 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { shift_day, today } from "@x-tech-laboratories/x-libs/dates";
-import { format_number, to_shown, type EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import { DonutTile, LineChart, Meters } from "@x-tech-laboratories/x-libs/web/react/charts";
-import { Cards, PageHeading, Section, Stack, Tile, Tiles } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, type Resource } from "@x-tech-laboratories/x-libs/web/react/states";
+import { day_of_epoch, epoch_of_day, shift_day, today } from "@x-tech-laboratories/x-app/dates";
+import { format_number, to_shown, type EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import { DonutTile, LineChart, Meters } from "@x-tech-laboratories/x-app/web/react/charts";
+import { Cards, PageHeading, Section, Stack, Tile, Tiles } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, type Resource } from "@x-tech-laboratories/x-app/web/react/states";
 
 import type { HistoryDay, MetricSummary } from "../../shared/body/store.ts";
 import type { CalculationsReport, WorkoutEnergy } from "../../shared/calculators/store.ts";
@@ -17,7 +17,6 @@ import type { WorkoutReport } from "../../shared/workouts/store.ts";
 import { use_data, use_settings } from "../api.ts";
 import { MetricSparkCard, readings_of } from "../body/cards.tsx";
 import { to_shown_value } from "../body/format.ts";
-import { day_of, epoch_of } from "../dates.ts";
 import { MacroDonut } from "../diet/macros.tsx";
 import { target_meters } from "../diet/targets.ts";
 import { shown_units, type ShownUnits } from "../units.ts";
@@ -127,10 +126,10 @@ function EnergyAndWeightCharts({ eaten, workouts, burned, metrics, history, from
       <Stack>
         <LineChart
           title={`Energy per day (${energy})`}
-          format_time={day_of}
+          format_time={day_of_epoch}
           series={[
-            { label: "Eaten", color: "var(--series-1)", points: eaten.map((day) => [epoch_of(day.date), day.entries ? to_shown(day.totals.calories, energy) : null]) },
-            { label: "Burned in workouts", color: "var(--series-2)", draw: "dots", points: workout_energy_by_day(workouts).map(([date, kcal]) => [epoch_of(date), to_shown(kcal, energy)]) },
+            { label: "Eaten", color: "var(--series-1)", points: eaten.map((day) => [epoch_of_day(day.date), day.entries ? to_shown(day.totals.calories, energy) : null]) },
+            { label: "Burned in workouts", color: "var(--series-2)", draw: "dots", points: workout_energy_by_day(workouts).map(([date, kcal]) => [epoch_of_day(date), to_shown(kcal, energy)]) },
           ]}
           limits={burned !== null ? [{ label: "Burned a day", value: to_shown(burned, energy), color: "var(--status-danger)" }] : []}
           format={(value) => `${Math.round(value).toLocaleString()} ${energy}`}
@@ -140,8 +139,8 @@ function EnergyAndWeightCharts({ eaten, workouts, burned, metrics, history, from
           <LineChart
             title={`${weight.name} (${units.mass})`}
             scale="fit"
-            format_time={day_of}
-            series={[{ label: weight.name, color: "var(--series-3)", points: weighed.map(([date, value]) => [epoch_of(date), to_shown_value(weight, value, units)]) }]}
+            format_time={day_of_epoch}
+            series={[{ label: weight.name, color: "var(--series-3)", points: weighed.map(([date, value]) => [epoch_of_day(date), to_shown_value(weight, value, units)]) }]}
             format={(value) => `${format_number(value)} ${units.mass}`}
             empty_message={`Weigh in on Metrics twice in ${balance_days} days to see the trend beside what you eat.`}
           />

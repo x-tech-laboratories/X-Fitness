@@ -1,37 +1,10 @@
-import { DatabaseSync } from "node:sqlite";
+// The desktop app's own part beside the base app's: its tray rows, worked out apart from Electron.
 
-import fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 
-import { EventStream } from "@x-tech-laboratories/x-libs/server/events";
-
-import { register_fitness_calls } from "../src/server/calls.ts";
-import { open_store } from "../src/shared/store.ts";
-import { desktop_setting_defaults, read_desktop_settings, starts_hidden } from "../src/shared/desktop.ts";
-import { due_label, running_workouts, tray_view, type TrayActions, type TrayState } from "../src/main/tray_menu.ts";
+import { due_label, running_workouts, tray_rows, tray_view, type TrayActions, type TrayState } from "../src/main/tray_menu.ts";
 import type { NextAction } from "../src/shared/schedule/model.ts";
 import type { Workout } from "../src/shared/workouts/model.ts";
-
-// ============================================================================
-// Desktop settings
-// ============================================================================
-
-describe("the desktop settings", () => {
-  it("are all on when none were saved", () => {
-    expect(read_desktop_settings(null)).toEqual(desktop_setting_defaults);
-    expect(desktop_setting_defaults).toEqual({ show_tray_icon: true, keep_running_in_background: true, start_at_login: true });
-  });
-
-  it("keep what was saved and default anything damaged", () => {
-    expect(read_desktop_settings({ show_tray_icon: false, start_at_login: "yes" })).toEqual({ show_tray_icon: false, keep_running_in_background: true, start_at_login: true });
-  });
-
-  it("start hidden only when asked and there is a tray icon to open the window from", () => {
-    expect(starts_hidden(["electron", "app", "--hidden"], true)).toBe(true);
-    expect(starts_hidden(["electron", "app", "--hidden"], false)).toBe(false);
-    expect(starts_hidden(["electron", "app"], true)).toBe(false);
-  });
-});
 
 // ============================================================================
 // Tray menu
@@ -65,17 +38,17 @@ describe("the tray menu", () => {
     expect(due_label(action({ overdue: true }), "2026-11-19")).toBe("missed");
   });
 
-  const actions = (): TrayActions => ({ open_route: vi.fn(), finish_workout: vi.fn(), show: vi.fn(), quit: vi.fn(), quit_completely: vi.fn() });
+  const actions = (): TrayActions => ({ open_route: vi.fn(), finish_workout: vi.fn() });
   const labels = (state: TrayState) => tray_view(state, actions()).rows.map((row) => (row.kind === "item" ? row.label : "—"));
 
-  it("lists a running workout with Finish, the next three actions, then the commands", () => {
+  it("lists a running workout with Finish, then the next three actions, above the base app's commands", () => {
     const state: TrayState = {
       workouts: [{ id: "w1", name: "Push", seconds: 2530 }],
       next: [action({ id: "a" }), action({ id: "b", title: "Eat Dinner", due: "2026-11-19T19:00" }), action({ id: "c", title: "Do Pull", kind: "workout", due: "2026-11-20" }), action({ id: "d" })],
       today: "2026-11-19",
     };
 
-    expect(labels(state)).toEqual(["Push — 42:10", "Finish workout", "—", "Eat Lunch — 12:30", "Eat Dinner — 19:00", "Do Pull — tomorrow", "—", "Show X-Fitness", "Quit", "Quit completely"]);
+    expect(labels(state)).toEqual(["Push — 42:10", "Finish workout", "—", "Eat Lunch — 12:30", "Eat Dinner — 19:00", "Do Pull — tomorrow"]);
     expect(tray_view(state, actions()).tooltip).toBe("X-Fitness\nPush — 42:10");
   });
 
@@ -89,32 +62,26 @@ describe("the tray menu", () => {
     expect(done.finish_workout).toHaveBeenCalledWith("w1");
     expect(done.open_route).toHaveBeenCalledWith("#/workouts/log");
     expect(done.open_route).toHaveBeenCalledWith("#/overview");
-    expect(done.quit_completely).toHaveBeenCalled();
   });
 
-  it("shows only the commands when nothing runs or comes next", () => {
+  it("adds no rows when nothing runs or comes next", () => {
     const state: TrayState = { workouts: [], next: [], today: "2026-11-19" };
 
-    expect(labels(state)).toEqual(["Show X-Fitness", "Quit", "Quit completely"]);
+    expect(labels(state)).toEqual([]);
     expect(tray_view(state, actions()).tooltip).toBe("X-Fitness");
   });
-});
 
-// ============================================================================
-// Data calls over HTTP
-// ============================================================================
+  it("reads today's workouts and the next actions through the daemon, and finishes a workout there", async () => {
+    const call = vi.fn(async (method: string, _args?: unknown[]): Promise<unknown> => (method === "list_workouts" ? [workout({ started_at: new Date(Date.now() - 60_000).toISOString() })] : method === "list_next_actions" ? [action({})] : undefined));
+    const open = vi.fn();
 
-describe("the data calls over HTTP", () => {
-  it("send a call's text answer as JSON, so the window can read it", async () => {
-    const app = fastify();
-    const database = new DatabaseSync(":memory:");
-    open_store(database);
-    register_fitness_calls(app, () => database, new EventStream());
+    const view = await tray_rows({ call, open });
+    const finish = view.rows.find((row) => row.kind === "item" && row.label === "Finish workout");
+    if (finish?.kind === "item") await finish.run();
 
-    const started = await app.inject({ method: "POST", url: "/call/start_workout", payload: ["2026-11-19", null, "2026-11-19T18:00:00.000Z"] });
-
-    expect(started.headers["content-type"]).toContain("application/json");
-    expect(typeof JSON.parse(started.body)).toBe("string");
-    await app.close();
+    expect(call).toHaveBeenCalledWith("list_workouts", [expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)]);
+    expect(call).toHaveBeenCalledWith("finish_workout", ["w1", expect.any(String)]);
+    expect(view.tooltip).toContain("Push");
   });
 });
+

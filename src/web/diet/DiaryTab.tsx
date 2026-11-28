@@ -4,21 +4,22 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useMemo, useState } from "react";
-import { format_measure, to_shown, type EnergyUnit } from "@x-tech-laboratories/x-libs/units";
-import { Donut, Meters } from "@x-tech-laboratories/x-libs/web/react/charts";
-import { NumberField, Segmented, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Section, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { format_measure, to_shown, type EnergyUnit } from "@x-tech-laboratories/x-app/units";
+import { Donut, Meters } from "@x-tech-laboratories/x-app/web/react/charts";
+import { NumberField, Segmented, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Section, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { DayStepper, use_day } from "@x-tech-laboratories/x-app/web/react/day";
+import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
+import { row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
 import { shown_nutrients, target_of } from "../../shared/diet/labels.ts";
 import { by_id, food_label, meal_at, normalize_meals, nutrient_groups, nutrients, serving_unit, target_key, type EntryKind, type Food, type Meal, type Nutrients, type Recipe } from "../../shared/diet/model.ts";
 import type { DayEntry, DietData, MealMacros } from "../../shared/diet/store.ts";
-import { attempt, calls, succeeds, use_data } from "../api.ts";
+import { attempt_value, calls, succeeds, use_data } from "../api.ts";
 import { CategorizedSelect } from "../categories.tsx";
-import { DayStepper, use_day } from "../day.tsx";
-import { row_actions_column } from "../rows.tsx";
 import { format_amount, format_nutrient, to_shown_value } from "./format.ts";
 import { target_meters } from "./targets.ts";
 import { FoodUnitSelect } from "./widgets.tsx";
@@ -104,7 +105,7 @@ function LogForm({ date, data, meals }: { date: string; data: DietData; meals: M
   }
 
   async function log(): Promise<void> {
-    const id = await attempt(() => calls().add_diary_entry({ date, kind, ref_id, amount: amount ?? 1, unit: kind === "food" ? unit : "", meal }));
+    const id = await attempt_value(() => calls().add_diary_entry({ date, kind, ref_id, amount: amount ?? 1, unit: kind === "food" ? unit : "", meal }));
     if (!id) return;
     set_ref_id("");
     set_amount(1);
@@ -156,7 +157,7 @@ export function DiaryTab({ data, settings, energy }: { data: DietData; settings:
 
   async function remove(entry: DayEntry): Promise<void> {
     if (!(await succeeds(() => calls().remove_diary_entry(entry.id)))) return;
-    toast(`Removed ${entry.label}`, { action: { text: "Undo", run: () => void attempt(() => calls().add_diary_entry(entry_input(entry))) } });
+    toast(`Removed ${entry.label}`, { action: { text: "Undo", run: () => void attempt_value(() => calls().add_diary_entry(entry_input(entry))) } });
   }
 
   const columns = useMemo((): TableColumn<DayEntry>[] => {
@@ -173,8 +174,8 @@ export function DiaryTab({ data, settings, energy }: { data: DietData; settings:
       nutrient(3),
       row_actions_column<DayEntry>({
         name: (entry) => entry.label,
-        buttons: (entry) => <Select label={`Meal of ${entry.label}`} bare options={meal_options(meals)} value={entry.meal} on_change={(meal) => void attempt(() => calls().move_diary_entry(entry.id, meal))} />,
-        history: (entry) => ({ kind: "diary", item_id: entry.id }),
+        buttons: (entry) => <Select label={`Meal of ${entry.label}`} bare options={meal_options(meals)} value={entry.meal} on_change={(meal) => void attempt_value(() => calls().move_diary_entry(entry.id, meal))} />,
+        history: (entry) => <HistoryButton kind="diary" item_id={entry.id} name={entry.label} />,
         remove: (entry) => void remove(entry),
         remove_text: "Remove",
         width: 330,

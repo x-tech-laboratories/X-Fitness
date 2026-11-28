@@ -32,17 +32,28 @@ being one of them, whenever they can reach each other.
 ## Running it
 
 ```sh
-nix-shell                 # Node 24 and an Electron that runs on NixOS
+nix-shell nix/shell.nix   # Node 24 and an Electron that runs on NixOS (or nix develop ./nix)
 npm install
-npm run hash-password -- admin password.hash  # an admin in password.hash, which the dev server reads
+npm run hash-password -- admin dev-data/password.hash  # an admin the dev server reads
 npm run dev:server        # the server on http://127.0.0.1:7730, with the data in dev-data/
 npm run dev:web           # the page with live reload, reaching that server
 npm run dev               # the desktop app, with its profile in dev-data/desktop
 ```
 
 `npm run build` type-checks and builds the page into `out/web`; `npm start` serves it. `npm run build:desktop` builds
-the desktop app into `out/`, and `npm run build:android` builds the phone's page and copies it into `android/`
-(build the app itself in `nix develop .#android` with `cd android && ./gradlew assembleDebug`).
+the desktop app into `out/`, and `npm run build:android` builds the phone's page and runs X-App's `x-app-android`, which
+makes or updates the Capacitor project in `android/` (generated, never committed); build the app itself in
+`nix develop ./nix#android` with `cd android && ./gradlew assembleDebug`.
+
+X-Fitness runs on X-App's base app: `src/shared/store.ts` describes it with `define_app`, and the server, daemon, window,
+preload and page are each one call into X-App. The configs in `config/` and the flake in `nix/` are X-App's presets and
+Nix lib.
+
+## Releases
+
+CI builds the Android app on every push to `main` once the tests pass, signed when the repository holds the release key
+(`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`), and keeps the APK as the run's artifact.
+A tag such as `v1.2.3` publishes it as a GitHub release, which Obtainium follows.
 
 ## Configuration
 
@@ -62,7 +73,7 @@ set. The admins are read from the accounts file `X_FITNESS_PASSWORD_HASH_FILE` n
 The desktop app runs as two processes: a daemon that holds the data and does the work, and the window that shows it.
 Closing the window leaves sync, backups and the MCP server running, and the window opens again straight onto the data.
 A tray icon shows the workout under way with its time and a Finish, lists the next meals and training sessions, and
-brings the window back; **Quit completely** there or under **Settings → Desktop** stops the daemon too.
+brings the window back; **Quit completely** there or under **Settings → Desktop app** stops the daemon too.
 
 The daemon also reminds you, with a desktop notification, as each training day's session comes due (turned off under
 **Settings → Workouts → Schedule**, which also sets the time for training days without one) and, once turned on under
@@ -71,17 +82,17 @@ on the workout log or the diary: the app opens `x-fitness://<page>` links, such 
 Android app hands the next two weeks of reminders to Android ahead of time, renewed whenever anything changes and
 whenever the app opens, and asks to show notifications once there is something to remind of.
 
-**Settings → Desktop** turns off the tray icon, keeping running in the background, and starting at login, which runs
+**Settings → Desktop app** turns off the tray icon, keeping running in the background, and starting at login, which runs
 `x-fitness-desktop --daemon` without opening the window. `x-fitness-desktop --hidden` starts the app in the tray without
-its window, or with it when the tray icon is off. The Desktop settings belong to the computer and are never synced. The
+its window, or with it when the tray icon is off. The Desktop app settings belong to the computer and are never synced. The
 daemon's log is `~/.local/state/x-fitness/daemon.log`.
 
 ## Signing in
 
-A browser signs in with a name and password, the X-Libs accounts every X-app shares. Unless "Keep me signed in" is
+A browser signs in with a name and password, the X-App accounts every X-app shares. Unless "Keep me signed in" is
 ticked, the session ends when the browser closes; ticked, it lasts until it is signed out from **Your account**. There
 each user changes their password, turns on a second factor, sees where they are signed in and makes tokens; an admin
-adds users on **Users**.
+adds users on **Your account**, under Users.
 
 ## Sync
 
@@ -109,7 +120,7 @@ belongs to that device or server and is never synced.
   managers and sync apps reach them. Until one is picked there are none, and daily backups wait. A restore backs up the
   current data first, and every paired device is then made to match the restored data.
 - **Server:** in `backups_folder`. Only an admin sees them. A restore from the page backs up the current data first,
-  then the server stops and its service starts it again on the backup; every paired device is then made to match it.
+  and the server carries on with the restored data; every paired device is then made to match it.
 
 ## History
 
@@ -117,8 +128,8 @@ Every change to a workout (its exercises and sets included), program, exercise, 
 day of body readings, body goal or progress photo is kept as a version, whichever device, page, API call or MCP tool made it. **History** in the
 sidebar lists the latest changes, and **History** beside any of those items lists its versions: any version can be
 restored, and a deleted item brought back with what was deleted along with it. Versions sync, so every device sees the
-same history. Changes older than **Settings → General → History** (180 days unless set) are pruned, each item keeping
-its latest.
+same history. Changes older than **Settings → General → History** (180 days unless set) are pruned when the data opens and once a
+day after that, each item keeping its latest.
 
 Categories, units and the grocery list are left out: they are lists to pick from or tick off rather than things made
 and edited, and a deleted category or unit is typed again in a moment.
@@ -146,38 +157,42 @@ claude mcp add --transport http x-fitness http://127.0.0.1:3918/mcp
 ```
 
 Both work in stored units (kg, cm, km, seconds, kcal) and local days such as `2026-11-10`. A change made through
-either reaches every open page and device as if made there. Keys for other services, such as the USDA key, are left out
-of what MCP reads.
+either reaches every open page and device as if made there. Keys for other services, such as the USDA key, read as hidden
+everywhere, and a settings export leaves them out.
 
 ## NixOS
 
 ```nix
-inputs.x-fitness.url = "github:x-tech-laboratories/X-Fitness";
+inputs.x-fitness.url = "github:x-tech-laboratories/X-Fitness?dir=nix";
 
 imports = [ x-fitness.nixosModules.default ];
 services.x-fitness = {
   enable = true;
-  passwordHashFile = "/etc/x-fitness/password-hash";
+  adminsFile = "/etc/x-fitness/admins";
 };
 ```
 
-`packages.default` is the server and `packages.desktop` the desktop app.
+The flake sits in `nix/` and builds everything with X-App's Nix lib. `packages.default` is the server and
+`packages.desktop` the desktop app. `passwordHashFile` still works as the old name of `adminsFile`, and `syncAddress`
+names the address devices reach the server's sync at.
 
 ## Layout
 
 ```
 src/
-  server/    Fastify app and main.ts, and the calls it shares with the daemon
-  daemon/    the desktop app's daemon: its database, the page's calls, sync, backups and MCP, on a Unix socket
-  main/      Electron main process: the window, the tray icon and the login entry, passing calls to the daemon
-  preload/   the desktop page's bridge
-  web/       the React page, one folder per feature, and hosts/ for web, desktop and Android
-  shared/    the store every host runs, one folder per feature, and the bridge's method tables
+  server/    main.ts, X-App's run_server, and hash_password.ts
+  daemon/    main.ts, X-App's run_daemon, and the reminders it shows
+  main/      index.ts, X-App's run_desktop, and the tray's rows
+  preload/   X-App's run_preload
+  web/       the React page: pages.tsx, one folder per feature, General settings, and the phone's reminders
+  shared/    store.ts (define_app) and one folder per feature: its store, calls and migrations
 tests/       one *.test.ts per behaviour
 docs/        architecture.md
-android/     the Capacitor project
-nix/         package.nix, desktop-package.nix, module.nix
+config/      the Vite, electron-vite, Vitest and TypeScript configs on X-App's presets
+nix/         app.nix, the flake on X-App's Nix lib, and shell.nix
 ```
+
+`android/` is made by `npm run build:android` and left out of git.
 
 ## License
 

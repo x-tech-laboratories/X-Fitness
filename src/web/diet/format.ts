@@ -2,7 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { format_grams, format_measure, from_grams, to_grams, to_shown, to_stored, type EnergyUnit } from "@x-tech-laboratories/x-libs/units";
+import { format_grams, format_measure, from_grams, to_grams, to_shown, to_stored, type EnergyUnit } from "@x-tech-laboratories/x-app/units";
 
 import type { NutrientInfo } from "../../shared/diet/model.ts";
 
@@ -22,7 +22,7 @@ export function to_stored_value(info: NutrientInfo, shown: number, energy: Energ
   return to_grams(shown, info.shown) / (info.scale ?? 1);
 }
 
-// Energy as a whole number, and grams, mg and µg as X-Libs' format_grams shows them.
+// Energy as a whole number, and grams, mg and µg as X-App's format_grams shows them.
 export function format_nutrient(info: NutrientInfo, stored: number, energy: EnergyUnit): string {
   if (info.shown === "energy") return format_measure(stored, energy, 0);
   return format_grams(stored * (info.scale ?? 1), info.shown);

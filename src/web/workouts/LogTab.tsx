@@ -4,20 +4,20 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import { format_number } from "@x-tech-laboratories/x-libs/units";
-import { CommitInput, NumberField, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Section, Stack, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { Badge } from "@x-tech-laboratories/x-libs/web/react/badges";
+import { format_number } from "@x-tech-laboratories/x-app/units";
+import { CommitInput, NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Section, Stack, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { Badge } from "@x-tech-laboratories/x-app/web/react/badges";
+import { DayStepper, use_day } from "@x-tech-laboratories/x-app/web/react/day";
+import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
+import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
 import { measurement_of, workout_totals, type Exercise, type WorkoutEntry } from "../../shared/workouts/model.ts";
 import type { LoggedWorkout, ProgressionReport, WorkoutLibrary } from "../../shared/workouts/store.ts";
-import { attempt, calls, succeeds, use_data } from "../api.ts";
-import { DayStepper, use_day } from "../day.tsx";
-import { HistoryButton } from "../history/HistoryView.tsx";
-import { confirm_delete } from "../rows.tsx";
-import { UnitNumber } from "../unit_field.tsx";
+import { attempt_value, calls, succeeds, use_data } from "../api.ts";
 import type { ShownUnits } from "../units.ts";
 import { ExerciseSelect } from "./controls.tsx";
 import { RestTimerBar, use_rest_timer } from "./rest_timer.tsx";
@@ -125,7 +125,7 @@ function WorkoutCard({ workout, library, units, default_rest, rest_sound }: Work
       message: "Its progressions move the session's targets, which deleting the workout does not undo.",
       confirm_label: "Finish",
       run: async () => {
-        const finished = await attempt(() => calls().finish_workout(workout.id, new Date().toISOString()));
+        const finished = await attempt_value(() => calls().finish_workout(workout.id, new Date().toISOString()));
         if (!finished) return;
         set_reports(finished);
         timer.stop();
