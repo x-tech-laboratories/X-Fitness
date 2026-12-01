@@ -145,7 +145,8 @@ describe("server", () => {
     await start();
     const listed = await mcp("tools/list");
     const tools = listed.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names].sort());
+    // X-App serves its own backup calls next to the app's.
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, "create_backup", "get_backup_schedule", "list_backups"].sort());
     expect(tools.find((tool) => tool.name === "list_workouts")!.annotations.readOnlyHint).toBe(true);
     expect(tools.find((tool) => tool.name === "start_workout")!.annotations.readOnlyHint).toBe(false);
 
