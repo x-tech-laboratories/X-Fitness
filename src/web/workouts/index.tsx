@@ -3,10 +3,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { useRef, type ChangeEvent } from "react";
-import { read_picked } from "@x-tech-laboratories/x-app/web/files";
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
-import { NumberField, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { FileButton, NumberField, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
 import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
 import { PageHeading, SettingRow, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
@@ -81,11 +79,7 @@ function tab_view(tab: TabId, data: WorkoutLibrary, values: Record<string, unkno
 // ── Settings ─────────────────────────────────────────────────────────────────
 
 function WorkoutData() {
-  const liftosaur_file = useRef<HTMLInputElement>(null);
-
-  async function import_liftosaur(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    const text = await read_picked(event);
-    if (text === null) return;
+  async function import_liftosaur(text: string): Promise<void> {
     try {
       const summary = await calls().import_liftosaur_workouts(text);
       toast(
@@ -99,10 +93,7 @@ function WorkoutData() {
 
   return (
     <SettingRow label="Import from Liftosaur" hint="The JSON backup or the history CSV; warmups and sets never performed are left out, and every weight is converted.">
-      <input ref={liftosaur_file} type="file" accept="application/json,.json,text/csv,.csv" hidden aria-label="Liftosaur export file" onChange={(event) => void import_liftosaur(event)} />
-      <button type="button" onClick={() => liftosaur_file.current?.click()}>
-        Import Liftosaur…
-      </button>
+      <FileButton label="Import Liftosaur…" picker_label="Liftosaur export file" accept="application/json,.json,text/csv,.csv" on_text={(text) => void import_liftosaur(text)} />
     </SettingRow>
   );
 }
