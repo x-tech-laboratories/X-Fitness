@@ -46,7 +46,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@capacitor/android": "^8.6.3",
+    "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^8.6.3",
     "@resvg/resvg-js": "^2.6.2",
     "@testing-library/dom": "^10.4.2",
