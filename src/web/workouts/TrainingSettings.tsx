@@ -3,12 +3,14 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { CommitInput, NumberField, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { CommitInput, NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 import type { PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
+import { calculators_shown } from "../../shared/calculators/shown.ts";
 import { bar_and_plates } from "../../shared/calculators/training.ts";
 import type { Measurement } from "../../shared/workouts/model.ts";
 import { use_data } from "../api.ts";
@@ -108,9 +110,7 @@ function WorkoutEnergySettings({ settings, set_setting }: PageSettingsProps) {
           </SettingRow>
         );
       })}
-      <SettingRow label="Add workouts to the diary's calorie target" hint="Each day's calorie target in the diary grows by what that day's workouts burned. Best with the activity on Goals set to Sedentary, so exercise is not counted twice.">
-        <Switch label="Add workouts to the diary's calorie target" checked={settings["calculators.eat_back_workouts"] === true} on_change={(on) => set_setting("calculators.eat_back_workouts", on)} />
-      </SettingRow>
+      <SettingRows specs={calculators_shown} keys={["calculators.eat_back_workouts"]} settings={settings} set_setting={set_setting} />
     </>
   );
 }

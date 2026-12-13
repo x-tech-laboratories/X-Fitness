@@ -3,14 +3,16 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { today } from "@x-tech-laboratories/x-app/dates";
-import { CommitInput, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { CommitInput, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
 import { RecurrenceField } from "@x-tech-laboratories/x-app/web/react/recurrence";
+import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 import type { PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import type { TrainingSchedule } from "../../shared/schedule/model.ts";
 import { schedule_setting_defaults } from "../../shared/schedule/settings.ts";
+import { schedule_shown } from "../../shared/schedule/shown.ts";
 import { workout_setting_defaults } from "../../shared/workouts/settings.ts";
 import { use_data } from "../api.ts";
 
@@ -58,9 +60,7 @@ function TrainingReminders({ settings, set_setting }: PageSettingsProps) {
   const time = String(settings["schedule.training_day_time"] ?? schedule_setting_defaults["schedule.training_day_time"]);
   return (
     <>
-      <SettingRow label="Remind me to train" hint="The desktop and Android apps show a notification as each training day's session comes due, even when closed." as_label>
-        <Switch label="Remind me to train" checked={is_on} on_change={(on) => void set_setting("schedule.remind_training", on)} />
-      </SettingRow>
+      <SettingRows specs={schedule_shown} keys={["schedule.remind_training"]} settings={settings} set_setting={set_setting} />
       <SettingRow label="Reminder time on training days" hint="When a training day without a time of its own is reminded of.">
         <CommitInput aria-label="Reminder time on training days" type="time" value={time} disabled={!is_on} on_commit={(event) => event.currentTarget.value && void set_setting("schedule.training_day_time", event.currentTarget.value)} />
       </SettingRow>

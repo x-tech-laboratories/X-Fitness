@@ -5,15 +5,16 @@
 
 import { shift_day, today } from "@x-tech-laboratories/x-app/dates";
 import { convert, format_measure, format_number, to_stored } from "@x-tech-laboratories/x-app/units";
-import { Segmented, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Segmented, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Facts, Section, SettingRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
-import { daily_energy_change, least_logged_days, type Activity, type GoalKey } from "../../shared/calculators/formulas.ts";
+import { daily_energy_change, least_logged_days, type GoalKey } from "../../shared/calculators/formulas.ts";
+import { calculators_shown } from "../../shared/calculators/shown.ts";
 import type { CalculatedGoal, CalculationsReport } from "../../shared/calculators/store.ts";
 import { attempt_value, calls, set_setting } from "../api.ts";
-import { activity_options } from "../calculators/options.ts";
 import { format_mass, format_mass_change, to_shown_tenth, type ShownUnits } from "../units.ts";
 import { distance_words } from "./wording.ts";
 
@@ -99,9 +100,7 @@ function Energy({ report, settings, units }: { report: CalculationsReport; setti
 
   return (
     <>
-      <SettingRow label="Activity" hint="Multiplies the basal rate into the energy the formula says you burn a day.">
-        <Select bare label="Activity" options={activity_options} value={String(settings["calculators.activity"]) as Activity} on_change={(value) => void set_setting("calculators.activity", value)} />
-      </SettingRow>
+      <SettingRows specs={calculators_shown} keys={["calculators.activity"]} settings={settings} set_setting={set_setting} />
       <SettingRow label="Daily energy from" hint={measured_hint}>
         <Segmented label="Daily energy from" choices={choices} value={source} on_change={(value) => void set_setting("calculators.energy_source", value)} />
       </SettingRow>
