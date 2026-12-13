@@ -141,22 +141,24 @@ describe("server", () => {
     expect(Object.keys(document.paths)).toHaveLength(method_names.length);
   });
 
-  it("serves every call as an MCP tool, keeping other services' keys out of what it reads", async () => {
+  it("serves every call through MCP's search tools, keeping other services' keys out of what it reads", async () => {
     await start();
     const listed = await mcp("tools/list");
-    const tools = listed.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
+    expect((listed.tools as { name: string }[]).map((tool) => tool.name).sort()).toEqual(["run_read_tool", "run_tool", "search_tools"]);
+    const searched = await mcp("tools/call", { name: "search_tools", arguments: {} });
+    const tools = (JSON.parse((searched.content as { text: string }[])[0]!.text) as { tools: { name: string; reads_only: boolean }[] }).tools;
     // X-App serves its own backup calls next to the app's.
     expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, "create_backup", "get_backup_schedule", "list_backups"].sort());
-    expect(tools.find((tool) => tool.name === "list_workouts")!.annotations.readOnlyHint).toBe(true);
-    expect(tools.find((tool) => tool.name === "start_workout")!.annotations.readOnlyHint).toBe(false);
+    expect(tools.find((tool) => tool.name === "list_workouts")!.reads_only).toBe(true);
+    expect(tools.find((tool) => tool.name === "start_workout")!.reads_only).toBe(false);
 
-    const saved = await mcp("tools/call", { name: "save_exercise", arguments: { exercise: { name: "Squat", measurement: "weight" } } });
+    const saved = await mcp("tools/call", { name: "run_tool", arguments: { name: "save_exercise", arguments: { exercise: { name: "Squat", measurement: "weight" } } } });
     const exercise_id = (saved.content as { text: string }[])[0]!.text;
-    const library = await mcp("tools/call", { name: "get_workout_library", arguments: {} });
+    const library = await mcp("tools/call", { name: "run_read_tool", arguments: { name: "get_workout_library", arguments: {} } });
     expect(JSON.parse((library.content as { text: string }[])[0]!.text).exercises).toContainEqual(expect.objectContaining({ id: exercise_id, name: "Squat" }));
 
     await signed({ method: "POST", url: "/api/call/set_setting", payload: ["diet.usda_api_key", "not-a-real-key"] });
-    const settings = await mcp("tools/call", { name: "get_settings", arguments: {} });
+    const settings = await mcp("tools/call", { name: "run_read_tool", arguments: { name: "get_settings", arguments: {} } });
     const values = JSON.parse((settings.content as { text: string }[])[0]!.text) as Record<string, unknown>;
     expect(values).toHaveProperty("mass_unit");
     expect(values["diet.usda_api_key"]).not.toBe("not-a-real-key");
