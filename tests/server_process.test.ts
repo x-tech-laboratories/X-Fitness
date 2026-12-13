@@ -175,10 +175,11 @@ describe("the server process", () => {
     const document = (await reply.json()) as { paths: Record<string, unknown> };
     expect(Object.keys(document.paths)).toContain("/api/call/list_workouts");
 
-    const mcp = await post("/api/mcp", { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }, { accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" });
+    const mcp = await post("/api/mcp", { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "search_tools", arguments: {} } }, { accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" });
     const text = await mcp.text();
     const data = /^data: (.+)$/m.exec(text)?.[1] ?? text;
-    const tools = (JSON.parse(data) as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
+    const found = (JSON.parse(data) as { result: { content: { text: string }[] } }).result.content[0]!.text;
+    const tools = (JSON.parse(found) as { tools: { name: string }[] }).tools.map((tool) => tool.name);
     expect(tools).toContain("list_workouts");
   });
 
