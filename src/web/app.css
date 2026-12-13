@@ -1,10 +1,5 @@
 /* Layout only; every colour, size and widget look comes from Halon's tokens and stylesheet. */
 
-.placeholder {
-  max-width: 48rem;
-  color: var(--text-secondary);
-}
-
 /* Inside a form row, controls side by side keep their own width instead of each filling the row. */
 .form-row .inline-row .number-field-inputs > input:not([type="checkbox"]) {
   width: 6em;
