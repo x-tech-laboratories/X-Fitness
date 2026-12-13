@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { CommitInput, NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { CommitInput, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
 import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
@@ -92,27 +92,10 @@ function ExercisePicks({ settings, set_setting }: PageSettingsProps) {
 
 // ── Energy ───────────────────────────────────────────────────────────────────
 
-const met_rows: { key: string; label: string }[] = [
-  { key: "calculators.met_weight", label: "Weights" },
-  { key: "calculators.met_bodyweight", label: "Bodyweight" },
-  { key: "calculators.met_duration", label: "Timed" },
-  { key: "calculators.met_cardio", label: "Cardio" },
-];
+const energy_keys = ["calculators.met_weight", "calculators.met_bodyweight", "calculators.met_duration", "calculators.met_cardio", "calculators.eat_back_workouts"];
 
 function WorkoutEnergySettings({ settings, set_setting }: PageSettingsProps) {
-  return (
-    <>
-      {met_rows.map((row) => {
-        const value = Number(settings[row.key]) || null;
-        return (
-          <SettingRow key={row.key} label={`${row.label} MET`} hint="The work of this kind of exercise as a multiple of resting; runs go by their pace.">
-            <NumberField bare label={`${row.label} MET`} value={value} min={1} step={0.1} on_change={(next) => next && next !== value && void set_setting(row.key, next)} />
-          </SettingRow>
-        );
-      })}
-      <SettingRows specs={calculators_shown} keys={["calculators.eat_back_workouts"]} settings={settings} set_setting={set_setting} />
-    </>
-  );
+  return <SettingRows specs={calculators_shown} keys={energy_keys} settings={settings} set_setting={set_setting} />;
 }
 
 // ── Section ──────────────────────────────────────────────────────────────────
