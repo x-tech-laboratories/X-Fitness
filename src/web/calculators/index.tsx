@@ -2,9 +2,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { NumberField } from "@x-tech-laboratories/x-app/web/react/controls";
 import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
-import { PageHeading, SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
 import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 import type { AppSubpage, PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
@@ -39,10 +38,7 @@ export function CalculatorsView() {
 function CalculatorSettings({ settings, set_setting }: PageSettingsProps) {
   return (
     <>
-      <SettingRows specs={calculators_shown} keys={["calculators.bmr_formula"]} settings={settings} set_setting={set_setting} />
-      <SettingRow label="Days measured over" hint="How far back the diary and the weight trend are read for the measured daily energy.">
-        <NumberField bare label="Days measured over" value={Number(settings["calculators.measured_days"]) || 28} min={7} step={7} unit="days" on_change={(value) => value && void set_setting("calculators.measured_days", value)} />
-      </SettingRow>
+      <SettingRows specs={calculators_shown} keys={["calculators.bmr_formula", "calculators.measured_days"]} settings={settings} set_setting={set_setting} />
     </>
   );
 }

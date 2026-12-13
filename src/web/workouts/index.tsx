@@ -4,7 +4,7 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
-import { FileButton, NumberField } from "@x-tech-laboratories/x-app/web/react/controls";
+import { FileButton } from "@x-tech-laboratories/x-app/web/react/controls";
 import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
 import { PageHeading, SettingRow, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
 import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
@@ -108,13 +108,7 @@ export function workouts_settings({ settings, set_setting }: PageSettingsProps):
       hint: "How sessions are planned and timed, and how many workouts a week you aim for.",
       content: (
         <>
-          <SettingRow label="Default rest" hint="Seconds of rest a new session exercise starts with, and what the timer counts for an exercise added mid-workout.">
-            <NumberField label="Default rest" bare unit="s" min={0} step={15} value={setting_number(settings, "workouts.default_rest")} on_change={(value) => void set_setting("workouts.default_rest", value ?? 0)} />
-          </SettingRow>
-          <SettingRows specs={workouts_shown} keys={["workouts.rest_sound"]} settings={settings} set_setting={set_setting} />
-          <SettingRow label="Workouts per week" hint="The target each week in Reports is measured against.">
-            <NumberField label="Workouts per week" bare min={0} value={setting_number(settings, "workouts.weekly_target")} on_change={(value) => void set_setting("workouts.weekly_target", value ?? 0)} />
-          </SettingRow>
+          <SettingRows specs={workouts_shown} keys={["workouts.default_rest", "workouts.rest_sound", "workouts.weekly_target"]} settings={settings} set_setting={set_setting} />
         </>
       ),
     },
