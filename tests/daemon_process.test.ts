@@ -85,10 +85,10 @@ describe("the daemon process", () => {
     expect(existsSync(join(folder, "backups"))).toBe(true);
   });
 
-  it("answers sync's status and its listening, off on port 3931 at first", async () => {
+  it("answers sync's status and its listening, on at port 3931 unless turned off", async () => {
     expect(await call(`${paths.device}get_sync_status`)).toBeTruthy();
     const listening = (await call(`${paths.listening}get_peer_listening`)) as { on: boolean; port: number };
-    expect(listening.on).toBe(false);
+    expect(listening.on).toBe(true);
     expect(listening.port).toBe(3931);
   });
 

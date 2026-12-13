@@ -160,24 +160,7 @@ export function MealSettings({ settings, set_setting }: PageSettingsProps) {
 // ── Lookup and grocery ───────────────────────────────────────────────────────
 
 export function LookupSettings({ settings, set_setting }: PageSettingsProps) {
-  return (
-    <SettingRow
-      label="USDA FoodData Central API key"
-      hint="A free key from fdc.nal.usda.gov/api-key-signup.html adds USDA results to food lookup. Open Food Facts is searched either way."
-      as_label
-    >
-      <CommitInput
-        type="password"
-        autoComplete="off"
-        spellCheck={false}
-        value={String(settings["diet.usda_api_key"] ?? "")}
-        on_commit={(event) => {
-          const key = event.currentTarget.value.trim();
-          if (key !== settings["diet.usda_api_key"]) void set_setting("diet.usda_api_key", key);
-        }}
-      />
-    </SettingRow>
-  );
+  return <SettingRows specs={diet_shown} keys={["diet.usda_api_key"]} settings={settings} set_setting={set_setting} />;
 }
 
 export function GrocerySettings({ settings, set_setting }: PageSettingsProps) {

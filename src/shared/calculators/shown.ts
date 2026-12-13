@@ -6,6 +6,8 @@ import { shown_specs } from "../shown.ts";
 import { activities, bmr_formulas } from "./formulas.ts";
 import { calculators_setting_defaults } from "./settings.ts";
 
+const guess = [{ value: "", label: "Guess from the names" }];
+
 const met_hint = "The work of this kind of exercise as a multiple of resting; runs go by their pace.";
 
 export const calculators_shown = shown_specs(calculators_setting_defaults, {
@@ -28,6 +30,13 @@ export const calculators_shown = shown_specs(calculators_setting_defaults, {
   "calculators.met_bodyweight": shown("Bodyweight MET", { kind: "number", min: 1, step: 0.1 }, met_hint),
   "calculators.met_duration": shown("Timed MET", { kind: "number", min: 1, step: 0.1 }, met_hint),
   "calculators.met_cardio": shown("Cardio MET", { kind: "number", min: 1, step: 0.1 }, met_hint),
+  // Stored in kg; the page shows it in the workout weight's unit, with the bar for that unit as its default.
+  "calculators.bar_weight": shown("Bar", { kind: "number", min: 0 }, "The bar's own weight, which the plates calculator loads on top of."),
+  // The library's exercises are loaded by the page; until then only guessing is offered.
+  "calculators.squat_exercise": shown("Squat", { kind: "select", choices: guess }, "The lift the strength scores take as the squat."),
+  "calculators.bench_exercise": shown("Bench press", { kind: "select", choices: guess }, "The lift the strength scores take as the bench press."),
+  "calculators.deadlift_exercise": shown("Deadlift", { kind: "select", choices: guess }, "The lift the strength scores take as the deadlift."),
+  "calculators.running_exercise": shown("Running exercise", { kind: "select", choices: guess }, "The runs VO2max, race times and the energy of runs by their pace are read from."),
   "calculators.eat_back_workouts": shown(
     "Add workouts to the diary's calorie target",
     { kind: "switch" },
