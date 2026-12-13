@@ -4,14 +4,16 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
-import { FileButton, NumberField, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { FileButton, NumberField } from "@x-tech-laboratories/x-app/web/react/controls";
 import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
 import { PageHeading, SettingRow, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 import type { AppSubpage, PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import { workout_setting_defaults } from "../../shared/workouts/settings.ts";
+import { workouts_shown } from "../../shared/workouts/shown.ts";
 import type { WorkoutLibrary } from "../../shared/workouts/store.ts";
 import { calls, use_data, use_settings } from "../api.ts";
 import { shown_units } from "../units.ts";
@@ -109,9 +111,7 @@ export function workouts_settings({ settings, set_setting }: PageSettingsProps):
           <SettingRow label="Default rest" hint="Seconds of rest a new session exercise starts with, and what the timer counts for an exercise added mid-workout.">
             <NumberField label="Default rest" bare unit="s" min={0} step={15} value={setting_number(settings, "workouts.default_rest")} on_change={(value) => void set_setting("workouts.default_rest", value ?? 0)} />
           </SettingRow>
-          <SettingRow label="Rest timer chime" hint="Play a short chime when a rest timer runs out; the message shows either way.">
-            <Switch label="Rest timer chime" checked={settings["workouts.rest_sound"] !== false} on_change={(on) => set_setting("workouts.rest_sound", on)} />
-          </SettingRow>
+          <SettingRows specs={workouts_shown} keys={["workouts.rest_sound"]} settings={settings} set_setting={set_setting} />
           <SettingRow label="Workouts per week" hint="The target each week in Reports is measured against.">
             <NumberField label="Workouts per week" bare min={0} value={setting_number(settings, "workouts.weekly_target")} on_change={(value) => void set_setting("workouts.weekly_target", value ?? 0)} />
           </SettingRow>

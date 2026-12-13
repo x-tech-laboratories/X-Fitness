@@ -4,6 +4,7 @@
 
 import { CommitInput, NumberField, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
 import { moved, RowActions, SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 import type { PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import {
@@ -21,7 +22,8 @@ import {
   with_shown,
 } from "../../shared/diet/labels.ts";
 import { normalize_meals, nutrient_keys, nutrients, target_key, type Meal, type NutrientGroup } from "../../shared/diet/model.ts";
-import { schedule_setting_defaults } from "../../shared/schedule/settings.ts";
+import { diet_shown } from "../../shared/diet/shown.ts";
+import { schedule_shown } from "../../shared/schedule/shown.ts";
 import { shown_units } from "../units.ts";
 import { field_value, format_amount, format_nutrient, shown_unit, to_shown_value, to_stored_value } from "./format.ts";
 
@@ -150,13 +152,7 @@ export function MealSettings({ settings, set_setting }: PageSettingsProps) {
       <SettingRow label="Add a meal" hint={`The shares add up to ${format_amount(shares)}% of the day's energy target.`}>
         <button type="button" onClick={() => save([...meals, { id: crypto.randomUUID(), name: `Meal ${meals.length + 1}`, start: "", share: 0 }])}>Add meal</button>
       </SettingRow>
-      <SettingRow label="Remind me of meals" hint="The desktop and Android apps show a notification as each meal with a start time begins, unless something is already logged in it, even when closed." as_label>
-        <Switch
-          label="Remind me of meals"
-          checked={(settings["schedule.remind_meals"] ?? schedule_setting_defaults["schedule.remind_meals"]) === true}
-          on_change={(on) => void set_setting("schedule.remind_meals", on)}
-        />
-      </SettingRow>
+      <SettingRows specs={schedule_shown} keys={["schedule.remind_meals"]} settings={settings} set_setting={set_setting} />
     </>
   );
 }
@@ -185,9 +181,5 @@ export function LookupSettings({ settings, set_setting }: PageSettingsProps) {
 }
 
 export function GrocerySettings({ settings, set_setting }: PageSettingsProps) {
-  return (
-    <SettingRow label="Prefill grocery comments from the food" hint="A new grocery line's comment starts as the food's own comment; the line's copy can be edited without touching the food.">
-      <Switch label="Prefill grocery comments from the food" checked={settings["diet.prefill_grocery_comment"] === true} on_change={(on) => set_setting("diet.prefill_grocery_comment", on)} />
-    </SettingRow>
-  );
+  return <SettingRows specs={diet_shown} keys={["diet.prefill_grocery_comment"]} settings={settings} set_setting={set_setting} />;
 }

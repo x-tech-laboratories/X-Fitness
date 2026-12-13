@@ -1,4 +1,4 @@
-// The calculators' choices as Select options, shared by the Calculators page, Goals and the Body settings.
+// The calculators' choices as Select options, shared by the Calculators page and the Body page.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
