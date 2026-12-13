@@ -24,6 +24,8 @@ export function unit_shown(label: string, units: [string, string]): { show: Sett
 
 export const common_shown = shown_specs({ ...common_setting_defaults, history_days: default_history_days }, {
   mass_unit: unit_shown("Body weight", ["kg", "lb"]),
+  // Follows the body weight's unit until chosen on its own; the page shows that as its default.
+  "workouts.mass_unit": unit_shown("Workout weight", ["kg", "lb"]),
   length_unit: unit_shown("Length", ["cm", "in"]),
   distance_unit: unit_shown("Distance", ["km", "mi"]),
   energy_unit: unit_shown("Energy", ["kcal", "kJ"]),
