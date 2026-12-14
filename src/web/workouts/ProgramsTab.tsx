@@ -8,7 +8,7 @@ import { today } from "@x-tech-laboratories/x-app/dates";
 import { format_number } from "@x-tech-laboratories/x-app/units";
 import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
-import { Card, Cards, FormRow, RowActions, Section, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Card, Cards, FormRow, FormSection, RowActions, Section, SettingRow, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
 import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 import { AddNameForm, DialogButtons, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
@@ -40,10 +40,16 @@ import { field_labels, field_to_shown, field_to_stored, field_unit, format_field
 
 // ── Progression ──────────────────────────────────────────────────────────────
 
-// A weight step's number as shown: a percentage as it is, an amount in the weight unit shown.
-function ProgressionEditor({ progression, exercise, units, on_change }: { progression: Progression; exercise: Exercise | undefined; units: ShownUnits; on_change: (progression: Progression) => void }) {
+// The progression as setting rows: its type joined with its first field and that field's unit, the rest a row each.
+function ProgressionRows({ progression, exercise, units, on_change }: { progression: Progression; exercise: Exercise | undefined; units: ShownUnits; on_change: (progression: Progression) => void }) {
   if (!exercise) return null;
-  if (!is_progressable(exercise)) return <p className="muted small">Progression: Weight &amp; Reps only.</p>;
+  if (!is_progressable(exercise)) {
+    return (
+      <SettingRow label="Progression">
+        <span className="muted">Weight &amp; Reps only</span>
+      </SettingRow>
+    );
+  }
 
   // Defaults fill only what is still 0, so picking a type again never overwrites what was typed.
   function pick_type(type: ProgressionType): void {
@@ -56,42 +62,54 @@ function ProgressionEditor({ progression, exercise, units, on_change }: { progre
   }
 
   const fields = progressions.find((item) => item.key === progression.type)?.fields ?? [];
+  const controls = (key: (typeof fields)[number]) => {
+    const field = progression_fields[key];
+    const percent_key = field.percent_key;
+    const is_percent = percent_key ? progression[percent_key] : false;
+    const is_weight = Boolean(percent_key) && !is_percent;
+    return (
+      <Fragment key={key}>
+        <UnitNumber
+          label={field.label}
+          bare
+          value={progression[key]}
+          to_shown={is_weight ? (value) => field_to_shown("weight", value, units) : undefined}
+          to_stored={is_weight ? (value) => field_to_stored("weight", value, units) : undefined}
+          show_zero
+          min={0}
+          step={field.step}
+          on_change={(value) => on_change(normalize_progression({ ...progression, [key]: value }))}
+        />
+        {percent_key && (
+          <Select<string>
+            label={`${field.label} in`}
+            bare
+            options={[
+              ["absolute", units.lifted],
+              ["percent", "%"],
+            ]}
+            value={is_percent ? "percent" : "absolute"}
+            on_change={(choice) => on_change(normalize_progression({ ...progression, [percent_key]: choice === "percent" }))}
+          />
+        )}
+      </Fragment>
+    );
+  };
+  const [first, ...rest] = fields;
   return (
-    <div className="workouts-progression">
-      <Select<ProgressionType> label="Progression" options={progressions.map((item) => [item.key, item.label])} value={progression.type} on_change={pick_type} />
-      {fields.map((key) => {
-        const field = progression_fields[key];
-        const percent_key = field.percent_key;
-        const is_percent = percent_key ? progression[percent_key] : false;
-        const is_weight = Boolean(percent_key) && !is_percent;
-        return (
-          <div key={key} className="inline-row">
-            <UnitNumber
-              label={field.label}
-              value={progression[key]}
-              to_shown={is_weight ? (value) => field_to_shown("weight", value, units) : undefined}
-              to_stored={is_weight ? (value) => field_to_stored("weight", value, units) : undefined}
-              show_zero
-              min={0}
-              step={field.step}
-              on_change={(value) => on_change(normalize_progression({ ...progression, [key]: value }))}
-            />
-            {percent_key && (
-              <Select<string>
-                label={`${field.label} in`}
-                bare
-                options={[
-                  ["absolute", units.lifted],
-                  ["percent", "%"],
-                ]}
-                value={is_percent ? "percent" : "absolute"}
-                on_change={(choice) => on_change(normalize_progression({ ...progression, [percent_key]: choice === "percent" }))}
-              />
-            )}
-          </div>
-        );
-      })}
-    </div>
+    <>
+      <SettingRow label="Progression">
+        <div className="joined">
+          <Select<ProgressionType> label="Progression" bare options={progressions.map((item) => [item.key, item.label])} value={progression.type} on_change={pick_type} />
+          {first && controls(first)}
+        </div>
+      </SettingRow>
+      {rest.map((key) => (
+        <SettingRow key={key} label={progression_fields[key].label}>
+          <div className="joined">{controls(key)}</div>
+        </SettingRow>
+      ))}
+    </>
   );
 }
 
@@ -141,37 +159,44 @@ export function SessionDialog({ program, initial, library, units, default_rest, 
       on_close={on_close}
       buttons={<DialogButtons on_save={() => void save()} on_cancel={on_close} />}
     >
-      <div className="form-rows">
-        <FormRow label="Name" id="session-name">
-          <input id="session-name" type="text" value={session.name} onChange={(event) => set_session({ ...session, name: event.currentTarget.value })} />
-        </FormRow>
-        <FormRow label="Categories" id="session-categories">
-          <CategoryEditor categories={library.categories} values={session.categories} on_change={(categories) => set_session({ ...session, categories })} />
-        </FormRow>
-        <FormRow label="Notes" id="session-notes">
-          <textarea id="session-notes" rows={2} value={session.notes} onChange={(event) => set_session({ ...session, notes: event.currentTarget.value })} />
-        </FormRow>
-      </div>
-
-      <h3>Exercises</h3>
-      {session.entries.length === 0 && <Empty title="No exercises in this session yet." />}
-      <Stack tight>
+      <div className="form-sections">
+        <FormSection heading="Session">
+          <FormRow label="Name" id="session-name">
+            <input id="session-name" type="text" value={session.name} onChange={(event) => set_session({ ...session, name: event.currentTarget.value })} />
+          </FormRow>
+          <FormRow label="Categories" id="session-categories">
+            <CategoryEditor id="session-categories" categories={library.categories} values={session.categories} on_change={(categories) => set_session({ ...session, categories })} />
+          </FormRow>
+          <FormRow label="Notes" id="session-notes" wide>
+            <textarea id="session-notes" rows={2} value={session.notes} onChange={(event) => set_session({ ...session, notes: event.currentTarget.value })} />
+          </FormRow>
+        </FormSection>
+        {session.entries.length === 0 && <Empty title="No exercises in this session yet." />}
         {session.entries.map((entry, index) => {
           const exercise = exercises.get(entry.exercise_id);
           const label = exercise?.name ?? `Exercise ${index + 1}`;
           return (
-            <fieldset key={entry.id} className="card workouts-entry-form" aria-label={label}>
-              <div className="spread-row">
+            <FormSection
+              key={entry.id}
+              heading={
+                <span className="spread-row">
+                  {label}
+                  <RowActions index={index} count={session.entries.length} on_move={move} on_remove={() => set_session({ ...session, entries: session.entries.filter((item) => item.id !== entry.id) })} remove_label={`Remove ${label}`} />
+                </span>
+              }
+            >
+              <SettingRow label="Exercise">
                 <ExerciseSelect label={`Exercise ${index + 1}`} exercises={library.exercises} categories={library.categories} value={entry.exercise_id} placeholder="Pick an exercise…" on_change={(exercise_id) => change_entry(entry.id, { exercise_id })} />
-                <RowActions index={index} count={session.entries.length} on_move={move} on_remove={() => set_session({ ...session, entries: session.entries.filter((item) => item.id !== entry.id) })} remove_label={`Remove ${label}`} />
-              </div>
-              <div className="workouts-fields">
-                <NumberField label="Sets" value={entry.sets} min={1} on_change={(sets) => change_entry(entry.id, { sets: sets ?? 1 })} />
-                {exercise &&
-                  measurement_of(exercise.measurement).fields.map((field) => (
+              </SettingRow>
+              <SettingRow label="Sets">
+                <NumberField label="Sets" bare value={entry.sets} min={1} on_change={(sets) => change_entry(entry.id, { sets: sets ?? 1 })} />
+              </SettingRow>
+              {exercise &&
+                measurement_of(exercise.measurement).fields.map((field) => (
+                  <SettingRow key={field} label={`Target ${field_labels[field].toLowerCase()}`}>
                     <UnitNumber
-                      key={field}
                       label={`Target ${field_labels[field].toLowerCase()}`}
+                      bare
                       unit={field_unit(field, units)}
                       value={entry[field]}
                       to_shown={(value) => field_to_shown(field, value, units)}
@@ -181,20 +206,24 @@ export function SessionDialog({ program, initial, library, units, default_rest, 
                       step={field === "reps" ? 1 : 0.5}
                       on_change={(value) => change_entry(entry.id, { [field]: value })}
                     />
-                  ))}
-                <NumberField label="Rest" unit="s" value={entry.rest} min={0} step={15} on_change={(rest) => change_entry(entry.id, { rest: rest ?? 0 })} />
-              </div>
-              <input type="text" aria-label={`Notes for ${label}`} placeholder="Notes…" value={entry.notes} onChange={(event) => change_entry(entry.id, { notes: event.currentTarget.value })} />
-              <ProgressionEditor progression={entry.progression} exercise={exercise} units={units} on_change={(progression) => change_entry(entry.id, { progression })} />
-            </fieldset>
+                  </SettingRow>
+                ))}
+              <SettingRow label="Rest">
+                <NumberField label="Rest" bare unit="s" value={entry.rest} min={0} step={15} on_change={(rest) => change_entry(entry.id, { rest: rest ?? 0 })} />
+              </SettingRow>
+              <ProgressionRows progression={entry.progression} exercise={exercise} units={units} on_change={(progression) => change_entry(entry.id, { progression })} />
+              <SettingRow label="Notes" wide>
+                <input type="text" aria-label={`Notes for ${label}`} placeholder="Notes…" value={entry.notes} onChange={(event) => change_entry(entry.id, { notes: event.currentTarget.value })} />
+              </SettingRow>
+            </FormSection>
           );
         })}
-      </Stack>
-      <p>
-        <button type="button" onClick={() => set_session({ ...session, entries: [...session.entries, blank_entry(default_rest)] })}>
-          Add Exercise
-        </button>
-      </p>
+        <div>
+          <button type="button" onClick={() => set_session({ ...session, entries: [...session.entries, blank_entry(default_rest)] })}>
+            Add Exercise
+          </button>
+        </div>
+      </div>
     </Dialog>
   );
 }
