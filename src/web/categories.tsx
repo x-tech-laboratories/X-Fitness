@@ -80,17 +80,21 @@ interface CategorizedSelectProps<Item extends Categorized> {
   id?: string;
 }
 
+// Items as option groups, one heading per category that holds any, each item under each of its categories, the
+// uncategorised last.
+export function categorized_groups<Item extends Categorized>(items: Item[], categories: PlacedCategory[], label_of: (item: Item) => string = name_of, exclude?: Set<string>): { label: string; options: [string, string][] }[] {
+  const available = items.filter((item) => !exclude?.has(item.id)).sort((first, second) => first.name.localeCompare(second.name));
+  const option = (item: Item): [string, string] => [item.id, label_of(item)];
+  const grouped = categories
+    .map((category) => ({ label: category.path.join(shown_separator), options: available.filter((item) => item.categories.includes(category.id)).map(option) }))
+    .filter((group) => group.options.length > 0);
+  const loose = available.filter((item) => item.categories.length === 0);
+  return loose.length ? [...grouped, { label: uncategorized, options: loose.map(option) }] : grouped;
+}
+
 // Items under one heading per category that holds any, offered under each of theirs, the uncategorised last.
 export function CategorizedSelect<Item extends Categorized>({ label, items, categories, value, placeholder, empty_label, exclude, label_of = name_of, on_change, id }: CategorizedSelectProps<Item>) {
-  const groups = useMemo(() => {
-    const available = items.filter((item) => !exclude?.has(item.id)).sort((first, second) => first.name.localeCompare(second.name));
-    const option = (item: Item): [string, string] => [item.id, label_of(item)];
-    const grouped = categories
-      .map((category) => ({ label: category.path.join(shown_separator), options: available.filter((item) => item.categories.includes(category.id)).map(option) }))
-      .filter((group) => group.options.length > 0);
-    const loose = available.filter((item) => item.categories.length === 0);
-    return loose.length ? [...grouped, { label: uncategorized, options: loose.map(option) }] : grouped;
-  }, [items, categories, exclude, label_of]);
+  const groups = useMemo(() => categorized_groups(items, categories, label_of, exclude), [items, categories, exclude, label_of]);
   return <Select id={id} label={label} bare options={[["", groups.length === 0 && empty_label ? empty_label : placeholder]]} groups={groups} value={value} on_change={on_change} />;
 }
 
