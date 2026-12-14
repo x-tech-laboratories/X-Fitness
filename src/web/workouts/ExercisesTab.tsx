@@ -5,9 +5,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { SpecDialog, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
-import { Segmented } from "@x-tech-laboratories/x-app/web/react/controls";
-import { Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
-import { MediaGrid, MediaTile } from "@x-tech-laboratories/x-app/web/react/media";
 import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
 import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
@@ -136,58 +133,11 @@ export function ExerciseDialog({ initial, library, on_close }: { initial: Exerci
 
 type Layout = "table" | "grid";
 
-const layouts: { value: Layout; label: string }[] = [
-  { value: "table", label: "Table" },
-  { value: "grid", label: "Grid" },
-];
-
 function is_layout(value: unknown): value is Layout {
-  return layouts.some((layout) => layout.value === value);
+  return value === "table" || value === "grid";
 }
 
 const exercise_link = (id: string) => `#/workouts/exercises/${encodeURIComponent(id)}`;
-
-interface ExerciseGridProps {
-  exercises: LibraryExercise[];
-  on_edit: (exercise: LibraryExercise) => void;
-  on_remove: (exercise: LibraryExercise) => void;
-}
-
-// Each exercise as a tile with its picture; a tile opens its form in place, so the grid keeps its scroll.
-function ExerciseGrid({ exercises, on_edit, on_remove }: ExerciseGridProps) {
-  const pictures = use_data((api) => api.list_exercise_pictures());
-
-  return (
-    <div className="workouts-exercise-grid">
-      <MediaGrid label="Exercises">
-        {exercises.map((exercise) => (
-          <MediaTile
-            key={exercise.id}
-            title={exercise.name}
-            href={exercise_link(exercise.id)}
-            on_open={() => on_edit(exercise)}
-            image={pictures.data?.[exercise.id]}
-            lines={[
-              [measurement_of(exercise.measurement).label, exercise.equipment].filter(Boolean).join(" · "),
-              exercise.muscles.join(", "),
-              exercise.last_done && <span className="muted">{`Last done ${exercise.last_done}`}</span>,
-            ]}
-            actions={
-              <MenuButton
-                label={`Actions for ${exercise.name}`}
-                items={[
-                  { label: "Edit", run: () => on_edit(exercise) },
-                  { label: "History", run: () => open_item_history("exercise", exercise.id, exercise.name) },
-                  { label: "Delete", run: () => on_remove(exercise), danger: true, separator_before: true },
-                ]}
-              />
-            }
-          />
-        ))}
-      </MediaGrid>
-    </div>
-  );
-}
 
 // ── Tab ──────────────────────────────────────────────────────────────────────
 
@@ -195,6 +145,7 @@ function ExerciseGrid({ exercises, on_edit, on_remove }: ExerciseGridProps) {
 export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; open_id?: string }) {
   const [editing, set_editing] = useState<Exercise | "new" | null>(null);
   const [layout, set_layout] = use_pref<Layout>("x-fitness-workouts-exercise-layout", "table", is_layout);
+  const pictures = use_data((api) => api.list_exercise_pictures());
   const linked = library.exercises.find((exercise) => exercise.id === open_id);
 
   useEffect(() => {
@@ -226,24 +177,30 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
       remove,
     }),
   ];
-  const view_switch = <Segmented label="Show exercises as" choices={layouts} value={layout} on_change={set_layout} />;
+  // The grid shows each exercise as a tile with its picture; a tile opens its form in place, so the grid keeps its scroll.
+  const grid = {
+    image: (exercise: LibraryExercise) => pictures.data?.[exercise.id],
+    href: (exercise: LibraryExercise) => exercise_link(exercise.id),
+    on_open: set_editing,
+    actions: (exercise: LibraryExercise) => (
+      <MenuButton
+        label={`Actions for ${exercise.name}`}
+        items={[
+          { label: "Edit", run: () => set_editing(exercise) },
+          { label: "History", run: () => open_item_history("exercise", exercise.id, exercise.name) },
+          { label: "Delete", run: () => remove(exercise), danger: true, separator_before: true },
+        ]}
+      />
+    ),
+    labels: true,
+    view: layout,
+    on_view_change: set_layout,
+  };
 
   return (
     <>
-      {layout === "grid" ? (
-        <>
-          <Toolbar>
-            {view_switch}
-            <button type="button" className="accent solid" onClick={() => set_editing("new")}>Add exercise</button>
-          </Toolbar>
-          {library.exercises.length === 0 ? <Empty title="No exercises." hint="Add one by hand or look it up in wger." /> : <ExerciseGrid exercises={library.exercises} on_edit={set_editing} on_remove={remove} />}
-        </>
-      ) : (
-        <>
-          <DataTable caption="Exercises" columns={columns} rows={library.exercises} row_key={(exercise) => exercise.id} search view_tools={view_switch} on_add={() => set_editing("new")} add_label="Add exercise" />
-          {library.exercises.length === 0 && <Empty title="No exercises." hint="Add one by hand or look it up in wger." />}
-        </>
-      )}
+      <DataTable caption="Exercises" columns={columns} rows={library.exercises} row_key={(exercise) => exercise.id} search grid={grid} on_add={() => set_editing("new")} add_label="Add exercise" />
+      {library.exercises.length === 0 && <Empty title="No exercises." hint="Add one by hand or look it up in wger." />}
       {editing && <ExerciseDialog key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} library={library} on_close={close} />}
     </>
   );
