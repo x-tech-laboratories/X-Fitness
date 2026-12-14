@@ -211,7 +211,7 @@ describe("workouts plans and library", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Search" }));
     fireEvent.click(await within(dialog).findByRole("button", { name: /Rowing Machine/ }));
     expect((within(dialog).getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Rowing Machine");
-    expect(((await within(dialog).findByRole("img", { name: "The exercise's picture" })) as HTMLImageElement).src).toBe(shrunk);
+    expect(((await within(dialog).findByRole("img", { name: "Picture" })) as HTMLImageElement).src).toBe(shrunk);
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(store.get_workout_library().exercises).toMatchObject([{ name: "Rowing Machine", measurement: "cardio", muscles: ["Quads"], has_picture: true }]));
@@ -238,16 +238,16 @@ describe("workouts plans and library", () => {
     fireEvent.click(within(tiles[1]!).getByRole("link", { name: "Squat" }));
     expect(location.hash).toBe(hash);
     let dialog = await screen.findByRole("dialog");
-    expect(((await within(dialog).findByRole("img", { name: "The exercise's picture" })) as HTMLImageElement).src).toBe("data:image/png;base64,AAAA");
-    fireEvent.change(within(dialog).getByLabelText("Choose a file for the exercise's picture"), { target: { files: [new File(["x"], "squat.jpg", { type: "image/jpeg" })] } });
-    await waitFor(() => expect((within(dialog).getByRole("img", { name: "The exercise's picture" }) as HTMLImageElement).src).toBe(shrunk));
+    expect(((await within(dialog).findByRole("img", { name: "Picture" })) as HTMLImageElement).src).toBe("data:image/png;base64,AAAA");
+    fireEvent.change(within(dialog).getByLabelText("Choose a file for picture"), { target: { files: [new File(["x"], "squat.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect((within(dialog).getByRole("img", { name: "Picture" }) as HTMLImageElement).src).toBe(shrunk));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(store.get_exercise_picture(squat)).toBe(shrunk));
 
     fireEvent.click(await within(grid).findByRole("link", { name: "Squat" }));
     dialog = await screen.findByRole("dialog");
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Remove the exercise's picture" }));
-    expect(within(dialog).getByRole("button", { name: "Choose the exercise's picture" })).toBeTruthy();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Remove picture" }));
+    expect(within(dialog).getByRole("button", { name: "Choose picture" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(store.get_exercise_picture(squat)).toBe(""));
   });

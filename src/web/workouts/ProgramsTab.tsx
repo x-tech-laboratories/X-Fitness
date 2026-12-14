@@ -3,20 +3,15 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { today } from "@x-tech-laboratories/x-app/dates";
 import { format_number } from "@x-tech-laboratories/x-app/units";
-import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
-import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
-import { Card, Cards, FormRow, FormSection, RowActions, Section, SettingRow, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
-import { EditIcon } from "@x-tech-laboratories/x-app/web/react/icons";
+import { Card, Cards, RowActions, Section, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
-import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
-import { AddNameForm, DialogButtons, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
+import { AddNameForm, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
 import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
-import { confirm_delete, RowActionButton } from "@x-tech-laboratories/x-app/web/react/row_actions";
-import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
+import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { SpecDialog, type FormSpec, type NumberSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 
 import { category_path_text } from "../../shared/category_tree.ts";
 import {
@@ -29,73 +24,17 @@ import {
   type Exercise,
   type Program,
   type Progression,
+  type ProgressionField,
   type ProgressionType,
+  type SetField,
   type Session,
   type SessionEntry,
 } from "../../shared/workouts/model.ts";
 import type { WorkoutLibrary } from "../../shared/workouts/store.ts";
 import { calls, succeeds } from "../api.ts";
-import { CategoryEditor } from "../categories.tsx";
+import { categorized_groups } from "../categories.tsx";
 import type { ShownUnits } from "../units.ts";
-import { ExerciseSelect } from "./controls.tsx";
 import { field_labels, field_to_shown, field_to_stored, field_unit, format_field, format_rest } from "./units.ts";
-
-// ── Progression ──────────────────────────────────────────────────────────────
-
-// The progression as setting rows: its type joined with its first field and that field's unit, the rest a row each.
-function ProgressionRows({ progression, exercise, units, on_change }: { progression: Progression; exercise: Exercise | undefined; units: ShownUnits; on_change: (progression: Progression) => void }) {
-  if (!exercise) return null;
-  if (!is_progressable(exercise)) {
-    return (
-      <SettingRow label="Progression">
-        <span className="muted">Weight &amp; Reps only</span>
-      </SettingRow>
-    );
-  }
-
-  // Defaults fill only what is still 0, so picking a type again never overwrites what was typed.
-  function pick_type(type: ProgressionType): void {
-    const seeded = Object.fromEntries(
-      Object.entries(progression_defaults[type])
-        .filter(([key]) => !progression[key as keyof Progression])
-        .map(([key, value]) => [key, key === "increment" ? field_to_stored("weight", value as number, units) : value]),
-    );
-    on_change(normalize_progression({ ...progression, ...seeded, type }));
-  }
-
-  const fields = progressions.find((item) => item.key === progression.type)?.fields ?? [];
-  return (
-    <>
-      <SettingRow label="Progression">
-        <Select<ProgressionType> label="Progression" bare options={progressions.map((item) => [item.key, item.label])} value={progression.type} on_change={pick_type} />
-      </SettingRow>
-      {fields.map((key) => {
-        const field = progression_fields[key];
-        const percent_key = field.percent_key;
-        const is_percent = percent_key ? progression[percent_key] : false;
-        const is_weight = Boolean(percent_key) && !is_percent;
-        return (
-          <SettingRow key={key} label={field.label}>
-            <UnitNumber
-              label={field.label}
-              bare
-              value={progression[key]}
-              to_shown={is_weight ? (value) => field_to_shown("weight", value, units) : undefined}
-              to_stored={is_weight ? (value) => field_to_stored("weight", value, units) : undefined}
-              unit={percent_key ? (is_percent ? "%" : units.lifted) : undefined}
-              units={percent_key ? [units.lifted, "%"] : undefined}
-              on_unit_change={percent_key ? (unit) => on_change(normalize_progression({ ...progression, [percent_key]: unit === "%" })) : undefined}
-              show_zero
-              min={0}
-              step={field.step}
-              on_change={(value) => on_change(normalize_progression({ ...progression, [key]: value }))}
-            />
-          </SettingRow>
-        );
-      })}
-    </>
-  );
-}
 
 // ── Session form ─────────────────────────────────────────────────────────────
 
@@ -103,6 +42,143 @@ function ProgressionRows({ progression, exercise, units, on_change }: { progress
 function blank_entry(rest: number): SessionEntry {
   return { id: crypto.randomUUID(), exercise_id: "", sets: 3, reps: 0, weight: 0, duration: 0, distance: 0, rest, notes: "", progression: normalize_progression(undefined) };
 }
+
+const set_fields: SetField[] = ["reps", "weight", "duration", "distance"];
+const progression_keys = Object.keys(progression_fields) as ProgressionField[];
+
+// An exercise's own form edits its progression beside its targets, so the progression's fields sit flat in the record.
+type EntryRecord = Omit<SessionEntry, "progression"> & Omit<Progression, "type"> & { progression_type: ProgressionType };
+
+function entry_record(entry: SessionEntry): EntryRecord {
+  const { progression, ...rest } = entry;
+  const { type, ...fields } = progression;
+  return { ...rest, ...fields, progression_type: type };
+}
+
+function entry_of(record: EntryRecord): SessionEntry {
+  const { progression_type, ...rest } = record;
+  const progression = Object.fromEntries([...progression_keys, "increment_percent", "decrement_percent", "success_counter", "failure_counter"].map((key) => [key, rest[key as keyof typeof rest]]));
+  const entry = Object.fromEntries(Object.entries(rest).filter(([key]) => !(key in progression)));
+  return { ...(entry as Omit<SessionEntry, "progression">), progression: normalize_progression({ ...progression, type: progression_type }) };
+}
+
+// One exercise of a session: which exercise, its sets, the targets its measurement has, its rest, progression and notes.
+function entry_spec(library: WorkoutLibrary, units: ShownUnits): FormSpec<EntryRecord> {
+  const exercise_of = (record: EntryRecord) => library.exercises.find((exercise) => exercise.id === record.exercise_id);
+  const progressable = (record: EntryRecord) => is_progressable(exercise_of(record));
+  const shows = (record: EntryRecord, key: ProgressionField) => progressable(record) && (progressions.find((item) => item.key === record.progression_type)?.fields ?? []).includes(key);
+
+  // Defaults fill only what is still 0, so picking a type again never overwrites what was typed.
+  const seed = (record: EntryRecord, type: string): Partial<EntryRecord> =>
+    Object.fromEntries(
+      Object.entries(progression_defaults[type as ProgressionType])
+        .filter(([key]) => !record[key as keyof EntryRecord])
+        .map(([key, value]) => [key, key === "increment" ? field_to_stored("weight", value as number, units) : value]),
+    );
+
+  const target = (field: SetField): NumberSpec<EntryRecord> => ({
+    kind: "number",
+    key: field,
+    label: `Target ${field_labels[field].toLowerCase()}`,
+    min: 0,
+    step: field === "reps" ? 1 : 0.5,
+    unit: field === "reps" ? undefined : field_unit(field, units),
+    to_shown: (stored) => field_to_shown(field, stored, units),
+    to_stored: (shown) => field_to_stored(field, shown, units),
+    hidden: (record) => !exercise_of(record) || !measurement_of(exercise_of(record)!.measurement).fields.includes(field),
+  });
+
+  const step = (key: ProgressionField): NumberSpec<EntryRecord> => {
+    const field = progression_fields[key];
+    const percent_key = field.percent_key;
+    const is_weight = (record: EntryRecord) => Boolean(percent_key) && !record[percent_key!];
+    return {
+      kind: "number",
+      key,
+      label: field.label,
+      min: 0,
+      step: field.step,
+      unit: percent_key ? (record) => (record[percent_key] ? "%" : units.lifted) : undefined,
+      units: percent_key ? [units.lifted, "%"] : undefined,
+      on_unit: percent_key ? (_record, unit) => ({ [percent_key]: unit === "%" }) as Partial<EntryRecord> : undefined,
+      to_shown: (stored, record) => (is_weight(record) ? field_to_shown("weight", stored, units) : stored),
+      to_stored: (shown, record) => (is_weight(record) ? field_to_stored("weight", shown, units) : shown),
+      hidden: (record) => !shows(record, key),
+    };
+  };
+
+  return {
+    sections: [
+      {
+        heading: "Exercise",
+        fields: [
+          { kind: "choice", key: "exercise_id", label: "Exercise", options: [["", "Pick an exercise…"]], groups: categorized_groups(library.exercises, library.categories) },
+          { kind: "number", key: "sets", label: "Sets", min: 1, blank: 1 },
+          ...set_fields.map(target),
+          { kind: "number", key: "rest", label: "Rest", unit: "s", min: 0, step: 15 },
+          { kind: "choice", key: "progression_type", label: "Progression", options: progressions.map((item): [string, string] => [item.key, item.label]), on_pick: seed, hidden: (record) => !progressable(record) },
+          { kind: "computed", label: "Progression", text: () => "Weight & Reps only", hidden: (record) => !exercise_of(record) || progressable(record) },
+          ...progression_keys.map(step),
+          { kind: "text", key: "notes", label: "Notes", placeholder: "Notes…" },
+        ],
+      },
+    ],
+  };
+}
+
+// The session form: what the session is, then its exercises as a table, each opening its own form.
+function session_spec(library: WorkoutLibrary, units: ShownUnits, default_rest: number): FormSpec<Session> {
+  const exercises = new Map(library.exercises.map((exercise) => [exercise.id, exercise]));
+  const name_of = (entry: SessionEntry) => exercises.get(entry.exercise_id)?.name ?? "(deleted exercise)";
+  const targets = (entry: SessionEntry): string => {
+    const exercise = exercises.get(entry.exercise_id);
+    if (!exercise) return "";
+    return measurement_of(exercise.measurement).fields.filter((field) => entry[field] > 0).map((field) => format_field(field, entry[field], units)).join(" × ");
+  };
+  const entry_form = entry_spec(library, units);
+  // The table's rows are entries; their form works on the flat record and hands an entry back.
+  const row_spec: FormSpec<SessionEntry> = {
+    sections: entry_form.sections.map((section) => ({ heading: section.heading, fields: section.fields as unknown as FormSpec<SessionEntry>["sections"][number]["fields"] })),
+  };
+  return {
+    sections: [
+      {
+        heading: "Session",
+        fields: [
+          { kind: "text", key: "name", label: "Name" },
+          { kind: "tags", key: "categories", label: "Categories", placeholder: "Add a category…", items: library.categories, can_create: true },
+          { kind: "notes", key: "notes", label: "Notes", rows: 2 },
+        ],
+      },
+      {
+        heading: "Exercises",
+        fields: [
+          {
+            kind: "table",
+            key: "entries",
+            add_label: "Add exercise",
+            row_label: (entry: SessionEntry) => exercises.get(entry.exercise_id)?.name ?? "exercise",
+            new_row: () => entry_record(blank_entry(default_rest)) as unknown as SessionEntry,
+            row_form: {
+              title: (entry: SessionEntry, adding: boolean) => (adding ? "Add exercise" : `Edit ${exercises.get(entry.exercise_id)?.name ?? "exercise"}`),
+              spec: row_spec,
+              can_save: (entry: SessionEntry) => exercises.has(entry.exercise_id),
+            },
+            columns: [
+              { kind: "computed", label: "Exercise", text: name_of },
+              { kind: "computed", label: "Sets", text: (entry: SessionEntry) => format_number(entry.sets), width: entry_column_width },
+              { kind: "computed", label: "Targets", text: targets, width: entry_column_width },
+              { kind: "computed", label: "Rest", text: (entry: SessionEntry) => (entry.rest > 0 ? format_rest(entry.rest) : ""), width: entry_column_width },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+// The short columns of the session's exercises share one width, and the exercise's name takes the rest.
+const entry_column_width = 130;
 
 interface SessionDialogProps {
   program: Program;
@@ -114,135 +190,17 @@ interface SessionDialogProps {
 }
 
 export function SessionDialog({ program, initial, library, units, default_rest, on_close }: SessionDialogProps) {
-  const [session, set_session] = useState<Session>(() => initial ?? { id: "", program_id: program.id, name: "", notes: "", categories: [], entries: [] });
-  const exercises = new Map(library.exercises.map((exercise) => [exercise.id, exercise]));
+  const spec = useMemo(() => session_spec(library, units, default_rest), [library, units, default_rest]);
+  const start = initial ?? { id: "", program_id: program.id, name: "", notes: "", categories: [], entries: [] };
+  // The rows are edited as flat records in their own form, and saved as entries.
+  const flat = { ...start, entries: start.entries.map(entry_record) as unknown as SessionEntry[] };
 
-  // The exercise whose own form is open, new or one of the session's.
-  const [entry_form, set_entry_form] = useState<{ entry: SessionEntry; adding: boolean } | null>(null);
-
-  function keep_entry(entry: SessionEntry): void {
-    set_session((current) => ({ ...current, entries: entry_form?.adding ? [...current.entries, entry] : current.entries.map((item) => (item.id === entry.id ? entry : item)) }));
-    set_entry_form(null);
+  async function save(session: Session): Promise<void> {
+    const entries = (session.entries as unknown as EntryRecord[]).map(entry_of);
+    if (await succeeds(() => calls().save_program_session(program.id, { ...session, entries, id: session.id || undefined }))) on_close();
   }
 
-  async function save(): Promise<void> {
-    if (!session.name.trim()) {
-      toast("A session needs a name.", { tone: "bad" });
-      return;
-    }
-    if (await succeeds(() => calls().save_program_session(program.id, { ...session, id: session.id || undefined, categories: session.categories }))) on_close();
-  }
-
-  return (
-    <Dialog
-      title={initial ? `Edit ${initial.name}` : "Add Session"}
-      subtitle={program.name}
-      full
-      on_close={on_close}
-      buttons={<DialogButtons on_save={() => void save()} on_cancel={on_close} />}
-    >
-      <div className="form-sections">
-        <FormSection heading="Session">
-          <FormRow label="Name" id="session-name">
-            <input id="session-name" type="text" value={session.name} onChange={(event) => set_session({ ...session, name: event.currentTarget.value })} />
-          </FormRow>
-          <FormRow label="Categories" id="session-categories">
-            <CategoryEditor id="session-categories" categories={library.categories} values={session.categories} on_change={(categories) => set_session({ ...session, categories })} />
-          </FormRow>
-          <FormRow label="Notes" id="session-notes" wide>
-            <textarea id="session-notes" rows={2} value={session.notes} onChange={(event) => set_session({ ...session, notes: event.currentTarget.value })} />
-          </FormRow>
-        </FormSection>
-        <FormSection heading="Exercises">
-          <div className="setting-row list">
-            <DataTable
-              form
-              caption="Exercises"
-              columns={entry_columns(exercises, units)}
-              rows={session.entries}
-              row_key={(entry) => entry.id}
-              row_label={(entry) => exercises.get(entry.exercise_id)?.name ?? "exercise"}
-              actions_width={96}
-              row_actions={(entry) => <RowActionButton icon={EditIcon} label={`Edit ${exercises.get(entry.exercise_id)?.name ?? "exercise"}`} title="Edit" on_click={() => set_entry_form({ entry, adding: false })} />}
-              on_add={() => set_entry_form({ entry: blank_entry(default_rest), adding: true })}
-              add_label="Add exercise"
-              on_remove={(entry) => set_session((current) => ({ ...current, entries: current.entries.filter((item) => item.id !== entry.id) }))}
-              on_reorder={(entries) => set_session((current) => ({ ...current, entries }))}
-            />
-          </div>
-        </FormSection>
-      </div>
-      {entry_form && <EntryDialog initial={entry_form.entry} adding={entry_form.adding} library={library} units={units} on_save={keep_entry} on_close={() => set_entry_form(null)} />}
-    </Dialog>
-  );
-}
-
-// The short columns of the session's exercises share one width, and the exercise's name takes the rest.
-const entry_column_width = 130;
-
-// The session's exercises as rows: what each is, its sets, its targets and its rest.
-function entry_columns(exercises: Map<string, Exercise>, units: ShownUnits): TableColumn<SessionEntry>[] {
-  const targets = (entry: SessionEntry): string => {
-    const exercise = exercises.get(entry.exercise_id);
-    if (!exercise) return "";
-    return measurement_of(exercise.measurement).fields.filter((field) => entry[field] > 0).map((field) => format_field(field, entry[field], units)).join(" × ");
-  };
-  return [
-    { label: "Exercise", id: "exercise", cell: (entry) => exercises.get(entry.exercise_id)?.name ?? "(deleted exercise)" },
-    { label: "Sets", id: "sets", width: entry_column_width, class: "number", cell: (entry) => format_number(entry.sets) },
-    { label: "Targets", id: "targets", width: entry_column_width, cell: targets },
-    { label: "Rest", id: "rest", width: entry_column_width, class: "number", cell: (entry) => (entry.rest > 0 ? format_rest(entry.rest) : "") },
-  ];
-}
-
-// One exercise of a session in its own form: which exercise, its sets, targets, rest, progression and notes.
-function EntryDialog({ initial, adding, library, units, on_save, on_close }: { initial: SessionEntry; adding: boolean; library: WorkoutLibrary; units: ShownUnits; on_save: (entry: SessionEntry) => void; on_close: () => void }) {
-  const [entry, set_entry] = useState(initial);
-  const exercise = library.exercises.find((item) => item.id === entry.exercise_id);
-  const change = (changes: Partial<SessionEntry>) => set_entry((current) => ({ ...current, ...changes }));
-  return (
-    <Dialog
-      title={adding ? "Add exercise" : `Edit ${exercise?.name ?? "exercise"}`}
-      wide
-      on_close={on_close}
-      buttons={<DialogButtons can_save={Boolean(exercise)} on_save={() => on_save(entry)} on_cancel={on_close} />}
-    >
-      <div className="form-sections">
-        <FormSection heading="Exercise">
-          <SettingRow label="Exercise">
-            <ExerciseSelect label="Exercise" exercises={library.exercises} categories={library.categories} value={entry.exercise_id} placeholder="Pick an exercise…" on_change={(exercise_id) => change({ exercise_id })} />
-          </SettingRow>
-          <SettingRow label="Sets">
-            <NumberField label="Sets" bare value={entry.sets} min={1} on_change={(sets) => change({ sets: sets ?? 1 })} />
-          </SettingRow>
-          {exercise &&
-            measurement_of(exercise.measurement).fields.map((field) => (
-              <SettingRow key={field} label={`Target ${field_labels[field].toLowerCase()}`}>
-                <UnitNumber
-                  label={`Target ${field_labels[field].toLowerCase()}`}
-                  bare
-                  unit={field === "reps" ? undefined : field_unit(field, units)}
-                  value={entry[field]}
-                  to_shown={(value) => field_to_shown(field, value, units)}
-                  to_stored={(value) => field_to_stored(field, value, units)}
-                  show_zero
-                  min={0}
-                  step={field === "reps" ? 1 : 0.5}
-                  on_change={(value) => change({ [field]: value })}
-                />
-              </SettingRow>
-            ))}
-          <SettingRow label="Rest">
-            <NumberField label="Rest" bare unit="s" value={entry.rest} min={0} step={15} on_change={(rest) => change({ rest: rest ?? 0 })} />
-          </SettingRow>
-          <ProgressionRows progression={entry.progression} exercise={exercise} units={units} on_change={(progression) => change({ progression })} />
-          <SettingRow label="Notes" wide>
-            <input type="text" aria-label="Notes" placeholder="Notes…" value={entry.notes} onChange={(event) => change({ notes: event.currentTarget.value })} />
-          </SettingRow>
-        </FormSection>
-      </div>
-    </Dialog>
-  );
+  return <SpecDialog title={initial ? `Edit ${initial.name}` : "Add Session"} subtitle={program.name} spec={spec} initial={flat} can_save={(session) => session.name.trim() !== ""} on_save={save} on_cancel={on_close} />;
 }
 
 // ── Tab ──────────────────────────────────────────────────────────────────────
