@@ -9,11 +9,13 @@ import { format_number } from "@x-tech-laboratories/x-app/units";
 import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
 import { Card, Cards, FormRow, FormSection, RowActions, Section, SettingRow, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { EditIcon } from "@x-tech-laboratories/x-app/web/react/icons";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
 import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 import { AddNameForm, DialogButtons, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
 import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
-import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { confirm_delete, RowActionButton } from "@x-tech-laboratories/x-app/web/react/row_actions";
 import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
 
 import { category_path_text } from "../../shared/category_tree.ts";
@@ -36,7 +38,7 @@ import { calls, succeeds } from "../api.ts";
 import { CategoryEditor } from "../categories.tsx";
 import type { ShownUnits } from "../units.ts";
 import { ExerciseSelect } from "./controls.tsx";
-import { field_labels, field_to_shown, field_to_stored, field_unit, format_field } from "./units.ts";
+import { field_labels, field_to_shown, field_to_stored, field_unit, format_field, format_rest } from "./units.ts";
 
 // ── Progression ──────────────────────────────────────────────────────────────
 
@@ -62,53 +64,35 @@ function ProgressionRows({ progression, exercise, units, on_change }: { progress
   }
 
   const fields = progressions.find((item) => item.key === progression.type)?.fields ?? [];
-  const controls = (key: (typeof fields)[number]) => {
-    const field = progression_fields[key];
-    const percent_key = field.percent_key;
-    const is_percent = percent_key ? progression[percent_key] : false;
-    const is_weight = Boolean(percent_key) && !is_percent;
-    return (
-      <Fragment key={key}>
-        <UnitNumber
-          label={field.label}
-          bare
-          value={progression[key]}
-          to_shown={is_weight ? (value) => field_to_shown("weight", value, units) : undefined}
-          to_stored={is_weight ? (value) => field_to_stored("weight", value, units) : undefined}
-          show_zero
-          min={0}
-          step={field.step}
-          on_change={(value) => on_change(normalize_progression({ ...progression, [key]: value }))}
-        />
-        {percent_key && (
-          <Select<string>
-            label={`${field.label} in`}
-            bare
-            options={[
-              ["absolute", units.lifted],
-              ["percent", "%"],
-            ]}
-            value={is_percent ? "percent" : "absolute"}
-            on_change={(choice) => on_change(normalize_progression({ ...progression, [percent_key]: choice === "percent" }))}
-          />
-        )}
-      </Fragment>
-    );
-  };
-  const [first, ...rest] = fields;
   return (
     <>
       <SettingRow label="Progression">
-        <div className="joined">
-          <Select<ProgressionType> label="Progression" bare options={progressions.map((item) => [item.key, item.label])} value={progression.type} on_change={pick_type} />
-          {first && controls(first)}
-        </div>
+        <Select<ProgressionType> label="Progression" bare options={progressions.map((item) => [item.key, item.label])} value={progression.type} on_change={pick_type} />
       </SettingRow>
-      {rest.map((key) => (
-        <SettingRow key={key} label={progression_fields[key].label}>
-          <div className="joined">{controls(key)}</div>
-        </SettingRow>
-      ))}
+      {fields.map((key) => {
+        const field = progression_fields[key];
+        const percent_key = field.percent_key;
+        const is_percent = percent_key ? progression[percent_key] : false;
+        const is_weight = Boolean(percent_key) && !is_percent;
+        return (
+          <SettingRow key={key} label={field.label}>
+            <UnitNumber
+              label={field.label}
+              bare
+              value={progression[key]}
+              to_shown={is_weight ? (value) => field_to_shown("weight", value, units) : undefined}
+              to_stored={is_weight ? (value) => field_to_stored("weight", value, units) : undefined}
+              unit={percent_key ? (is_percent ? "%" : units.lifted) : undefined}
+              units={percent_key ? [units.lifted, "%"] : undefined}
+              on_unit_change={percent_key ? (unit) => on_change(normalize_progression({ ...progression, [percent_key]: unit === "%" })) : undefined}
+              show_zero
+              min={0}
+              step={field.step}
+              on_change={(value) => on_change(normalize_progression({ ...progression, [key]: value }))}
+            />
+          </SettingRow>
+        );
+      })}
     </>
   );
 }
@@ -132,15 +116,13 @@ interface SessionDialogProps {
 export function SessionDialog({ program, initial, library, units, default_rest, on_close }: SessionDialogProps) {
   const [session, set_session] = useState<Session>(() => initial ?? { id: "", program_id: program.id, name: "", notes: "", categories: [], entries: [] });
   const exercises = new Map(library.exercises.map((exercise) => [exercise.id, exercise]));
-  const change_entry = (id: string, changes: Partial<SessionEntry>) => set_session((current) => ({ ...current, entries: current.entries.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry)) }));
 
-  function move(from: number, to: number): void {
-    set_session((current) => {
-      const entries = [...current.entries];
-      const [moved] = entries.splice(from, 1);
-      entries.splice(to, 0, moved!);
-      return { ...current, entries };
-    });
+  // The exercise whose own form is open, new or one of the session's.
+  const [entry_form, set_entry_form] = useState<{ entry: SessionEntry; adding: boolean } | null>(null);
+
+  function keep_entry(entry: SessionEntry): void {
+    set_session((current) => ({ ...current, entries: entry_form?.adding ? [...current.entries, entry] : current.entries.map((item) => (item.id === entry.id ? entry : item)) }));
+    set_entry_form(null);
   }
 
   async function save(): Promise<void> {
@@ -171,58 +153,93 @@ export function SessionDialog({ program, initial, library, units, default_rest, 
             <textarea id="session-notes" rows={2} value={session.notes} onChange={(event) => set_session({ ...session, notes: event.currentTarget.value })} />
           </FormRow>
         </FormSection>
-        {session.entries.length === 0 && <Empty title="No exercises in this session yet." />}
-        {session.entries.map((entry, index) => {
-          const exercise = exercises.get(entry.exercise_id);
-          const label = exercise?.name ?? `Exercise ${index + 1}`;
-          return (
-            <FormSection
-              key={entry.id}
-              heading={
-                <span className="spread-row">
-                  {label}
-                  <RowActions index={index} count={session.entries.length} on_move={move} on_remove={() => set_session({ ...session, entries: session.entries.filter((item) => item.id !== entry.id) })} remove_label={`Remove ${label}`} />
-                </span>
-              }
-            >
-              <SettingRow label="Exercise">
-                <ExerciseSelect label={`Exercise ${index + 1}`} exercises={library.exercises} categories={library.categories} value={entry.exercise_id} placeholder="Pick an exercise…" on_change={(exercise_id) => change_entry(entry.id, { exercise_id })} />
+        <FormSection heading="Exercises">
+          <div className="setting-row list">
+            <DataTable
+              form
+              caption="Exercises"
+              columns={entry_columns(exercises, units)}
+              rows={session.entries}
+              row_key={(entry) => entry.id}
+              row_label={(entry) => exercises.get(entry.exercise_id)?.name ?? "exercise"}
+              actions_width={96}
+              row_actions={(entry) => <RowActionButton icon={EditIcon} label={`Edit ${exercises.get(entry.exercise_id)?.name ?? "exercise"}`} title="Edit" on_click={() => set_entry_form({ entry, adding: false })} />}
+              on_add={() => set_entry_form({ entry: blank_entry(default_rest), adding: true })}
+              add_label="Add exercise"
+              on_remove={(entry) => set_session((current) => ({ ...current, entries: current.entries.filter((item) => item.id !== entry.id) }))}
+              on_reorder={(entries) => set_session((current) => ({ ...current, entries }))}
+            />
+          </div>
+        </FormSection>
+      </div>
+      {entry_form && <EntryDialog initial={entry_form.entry} adding={entry_form.adding} library={library} units={units} on_save={keep_entry} on_close={() => set_entry_form(null)} />}
+    </Dialog>
+  );
+}
+
+// The short columns of the session's exercises share one width, and the exercise's name takes the rest.
+const entry_column_width = 130;
+
+// The session's exercises as rows: what each is, its sets, its targets and its rest.
+function entry_columns(exercises: Map<string, Exercise>, units: ShownUnits): TableColumn<SessionEntry>[] {
+  const targets = (entry: SessionEntry): string => {
+    const exercise = exercises.get(entry.exercise_id);
+    if (!exercise) return "";
+    return measurement_of(exercise.measurement).fields.filter((field) => entry[field] > 0).map((field) => format_field(field, entry[field], units)).join(" × ");
+  };
+  return [
+    { label: "Exercise", id: "exercise", cell: (entry) => exercises.get(entry.exercise_id)?.name ?? "(deleted exercise)" },
+    { label: "Sets", id: "sets", width: entry_column_width, class: "number", cell: (entry) => format_number(entry.sets) },
+    { label: "Targets", id: "targets", width: entry_column_width, cell: targets },
+    { label: "Rest", id: "rest", width: entry_column_width, class: "number", cell: (entry) => (entry.rest > 0 ? format_rest(entry.rest) : "") },
+  ];
+}
+
+// One exercise of a session in its own form: which exercise, its sets, targets, rest, progression and notes.
+function EntryDialog({ initial, adding, library, units, on_save, on_close }: { initial: SessionEntry; adding: boolean; library: WorkoutLibrary; units: ShownUnits; on_save: (entry: SessionEntry) => void; on_close: () => void }) {
+  const [entry, set_entry] = useState(initial);
+  const exercise = library.exercises.find((item) => item.id === entry.exercise_id);
+  const change = (changes: Partial<SessionEntry>) => set_entry((current) => ({ ...current, ...changes }));
+  return (
+    <Dialog
+      title={adding ? "Add exercise" : `Edit ${exercise?.name ?? "exercise"}`}
+      wide
+      on_close={on_close}
+      buttons={<DialogButtons can_save={Boolean(exercise)} on_save={() => on_save(entry)} on_cancel={on_close} />}
+    >
+      <div className="form-sections">
+        <FormSection heading="Exercise">
+          <SettingRow label="Exercise">
+            <ExerciseSelect label="Exercise" exercises={library.exercises} categories={library.categories} value={entry.exercise_id} placeholder="Pick an exercise…" on_change={(exercise_id) => change({ exercise_id })} />
+          </SettingRow>
+          <SettingRow label="Sets">
+            <NumberField label="Sets" bare value={entry.sets} min={1} on_change={(sets) => change({ sets: sets ?? 1 })} />
+          </SettingRow>
+          {exercise &&
+            measurement_of(exercise.measurement).fields.map((field) => (
+              <SettingRow key={field} label={`Target ${field_labels[field].toLowerCase()}`}>
+                <UnitNumber
+                  label={`Target ${field_labels[field].toLowerCase()}`}
+                  bare
+                  unit={field === "reps" ? undefined : field_unit(field, units)}
+                  value={entry[field]}
+                  to_shown={(value) => field_to_shown(field, value, units)}
+                  to_stored={(value) => field_to_stored(field, value, units)}
+                  show_zero
+                  min={0}
+                  step={field === "reps" ? 1 : 0.5}
+                  on_change={(value) => change({ [field]: value })}
+                />
               </SettingRow>
-              <SettingRow label="Sets">
-                <NumberField label="Sets" bare value={entry.sets} min={1} on_change={(sets) => change_entry(entry.id, { sets: sets ?? 1 })} />
-              </SettingRow>
-              {exercise &&
-                measurement_of(exercise.measurement).fields.map((field) => (
-                  <SettingRow key={field} label={`Target ${field_labels[field].toLowerCase()}`}>
-                    <UnitNumber
-                      label={`Target ${field_labels[field].toLowerCase()}`}
-                      bare
-                      unit={field_unit(field, units)}
-                      value={entry[field]}
-                      to_shown={(value) => field_to_shown(field, value, units)}
-                      to_stored={(value) => field_to_stored(field, value, units)}
-                      show_zero
-                      min={0}
-                      step={field === "reps" ? 1 : 0.5}
-                      on_change={(value) => change_entry(entry.id, { [field]: value })}
-                    />
-                  </SettingRow>
-                ))}
-              <SettingRow label="Rest">
-                <NumberField label="Rest" bare unit="s" value={entry.rest} min={0} step={15} on_change={(rest) => change_entry(entry.id, { rest: rest ?? 0 })} />
-              </SettingRow>
-              <ProgressionRows progression={entry.progression} exercise={exercise} units={units} on_change={(progression) => change_entry(entry.id, { progression })} />
-              <SettingRow label="Notes" wide>
-                <input type="text" aria-label={`Notes for ${label}`} placeholder="Notes…" value={entry.notes} onChange={(event) => change_entry(entry.id, { notes: event.currentTarget.value })} />
-              </SettingRow>
-            </FormSection>
-          );
-        })}
-        <div>
-          <button type="button" onClick={() => set_session({ ...session, entries: [...session.entries, blank_entry(default_rest)] })}>
-            Add Exercise
-          </button>
-        </div>
+            ))}
+          <SettingRow label="Rest">
+            <NumberField label="Rest" bare unit="s" value={entry.rest} min={0} step={15} on_change={(rest) => change({ rest: rest ?? 0 })} />
+          </SettingRow>
+          <ProgressionRows progression={entry.progression} exercise={exercise} units={units} on_change={(progression) => change({ progression })} />
+          <SettingRow label="Notes" wide>
+            <input type="text" aria-label="Notes" placeholder="Notes…" value={entry.notes} onChange={(event) => change({ notes: event.currentTarget.value })} />
+          </SettingRow>
+        </FormSection>
       </div>
     </Dialog>
   );

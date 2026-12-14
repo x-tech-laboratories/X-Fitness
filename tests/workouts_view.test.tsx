@@ -172,12 +172,15 @@ describe("workouts plans and library", () => {
 
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), { target: { value: "Day A" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add Exercise" }));
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Exercise 1" }), { target: { value: store.get_workout_library().exercises[0]!.id } });
-    commit(within(dialog).getByRole("textbox", { name: "Target reps" }), "5");
-    commit(within(dialog).getByRole("textbox", { name: "Target weight" }), "225");
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Progression" }), { target: { value: "double" } });
-    expect((within(dialog).getByRole("textbox", { name: "Max reps" }) as HTMLInputElement).value).toBe("10");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add exercise" }));
+    const entry_form = await screen.findByRole("dialog", { name: "Add exercise" });
+    fireEvent.change(within(entry_form).getByRole("combobox", { name: "Exercise" }), { target: { value: store.get_workout_library().exercises[0]!.id } });
+    commit(within(entry_form).getByRole("textbox", { name: "Target reps" }), "5");
+    commit(within(entry_form).getByRole("textbox", { name: "Target weight" }), "225");
+    fireEvent.change(within(entry_form).getByRole("combobox", { name: "Progression" }), { target: { value: "double" } });
+    expect((within(entry_form).getByRole("textbox", { name: "Max reps" }) as HTMLInputElement).value).toBe("10");
+    fireEvent.click(within(entry_form).getByRole("button", { name: "Save" }));
+    expect(within(dialog).getByRole("cell", { name: "5 reps × 225 lb" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("3 × Squat — 5 reps × 225 lb · 90s rest")).toBeTruthy();
