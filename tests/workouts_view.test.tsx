@@ -230,7 +230,7 @@ describe("workouts plans and library", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Grid" }));
     const grid = await screen.findByRole("list", { name: "Exercises" });
     const tiles = within(grid).getAllByRole("listitem");
-    expect(tiles.map((tile) => tile.textContent)).toEqual([expect.stringContaining("Plank"), expect.stringContaining("Weight & Reps · Barbell")]);
+    expect(tiles.map((tile) => tile.textContent)).toEqual([expect.stringContaining("Plank"), expect.stringMatching(/Measured as Weight & Reps\s*·\s*Equipment Barbell/)]);
     await waitFor(() => expect(tiles[1]!.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA"));
     expect(tiles[0]!.querySelector("img")).toBeNull();
 
