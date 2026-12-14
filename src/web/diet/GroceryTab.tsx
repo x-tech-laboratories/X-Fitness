@@ -6,7 +6,6 @@
 
 import { useMemo } from "react";
 import { entity_columns, entity_form_spec } from "@x-tech-laboratories/x-app/web/react/entity_views";
-import { Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
 import { SpecRecords } from "@x-tech-laboratories/x-app/web/react/spec_form";
 
@@ -70,9 +69,6 @@ export function GroceryTab({ data, settings }: { data: DietData; settings: Recor
 
   return (
     <div className="stack tight">
-      <Toolbar>
-        <button type="button" disabled={done_count === 0} onClick={() => void attempt_value(() => calls().clear_bought_groceries())}>Clear checked ({done_count})</button>
-      </Toolbar>
       {data.grocery.length === 0 && <Empty title="Nothing on the list." />}
       <SpecRecords<GroceryItem>
         caption="Grocery list"
@@ -87,6 +83,7 @@ export function GroceryTab({ data, settings }: { data: DietData; settings: Recor
         add_label="Add to the list"
         on_remove={(item) => void attempt_value(() => calls().remove_grocery_item(item.id))}
         wrap_class="fit"
+        tools={<button type="button" disabled={done_count === 0} onClick={() => void attempt_value(() => calls().clear_bought_groceries())}>Clear checked ({done_count})</button>}
       />
     </div>
   );

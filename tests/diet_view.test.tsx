@@ -315,7 +315,7 @@ describe("diet grocery, categories and units", () => {
     expect(within(line).getByRole("button", { name: "Remove Oats" })).toBeTruthy();
     const grocery = screen.getByRole("table");
     expect(grocery.parentElement!.classList.contains("fit")).toBe(true);
-    expect(within(grocery).getAllByRole("columnheader").at(-1)!.style.width).toBe("72px");
+    expect(within(grocery).getAllByRole("columnheader").at(-1)!.style.width).toBe("92px");
   });
 });
 
