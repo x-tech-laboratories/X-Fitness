@@ -44,7 +44,7 @@ export function DietView({ parts }: { parts: string[] }) {
 
   return (
     <div className="stack">
-      <PageHeading title={page.label} subtitle="Diet" />
+      <PageHeading title={page.label} />
       <Loaded resource={settings}>
         {(values) => {
           const energy = shown_units(values).energy;
