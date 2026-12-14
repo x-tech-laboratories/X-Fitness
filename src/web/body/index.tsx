@@ -40,7 +40,7 @@ export function BodyView({ parts }: { parts: string[] }) {
 
   return (
     <>
-      <PageHeading title={page.label} subtitle="Body" />
+      <PageHeading title={page.label} />
       <div className="stack">
         <Loaded resource={settings}>
           {(values) => {
