@@ -3,11 +3,12 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChipField, with_draft } from "@x-tech-laboratories/x-app/web/react/chip_field";
+import { useEffect, useMemo, useState } from "react";
+import { TagPicker } from "@x-tech-laboratories/x-app/web/react/chip_field";
+import { ImagePicker } from "@x-tech-laboratories/x-app/web/react/image_picker";
 import { Segmented, Select, SearchBox } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
-import { FormRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { FormRow, FormSection, SettingRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
 import { MediaGrid, MediaTile } from "@x-tech-laboratories/x-app/web/react/media";
 import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
 import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
@@ -38,7 +39,7 @@ function blank_exercise(): Exercise {
 function WgerLookup({ on_pick }: { on_pick: (result: WgerResult) => void }) {
   return (
     <LookupPanel<WgerResult>
-      label="Search the wger exercise database"
+      label="Search exercise databases"
       results_label="wger results"
       search={async (term) => ({ results: await calls().search_wger_exercises(term) })}
       failure_text={(reason) => `wger could not be reached: ${reason}. You can still fill the form in by hand.`}
@@ -56,41 +57,8 @@ function WgerLookup({ on_pick }: { on_pick: (result: WgerResult) => void }) {
   );
 }
 
-// The picture beside a button to choose a file and one to remove it; a chosen file is shrunk before it is shown.
-function PictureField({ picture, busy, on_change }: { picture: string; busy: boolean; on_change: (picture: string) => void }) {
-  const picker = useRef<HTMLInputElement>(null);
-
-  async function take(file: File | undefined): Promise<void> {
-    if (picker.current) picker.current.value = "";
-    if (!file) return;
-    try {
-      on_change(await shrink_picture(file));
-    } catch (failure) {
-      toast(`Could not use that picture: ${describe_error(failure)}`, { tone: "bad" });
-    }
-  }
-
-  return (
-    <div className="workouts-picture-field">
-      {picture ? <img className="workouts-picture" src={picture} alt="The exercise's picture" /> : <span className="muted small">{busy ? "Fetching the picture…" : "No picture."}</span>}
-      <span className="row-actions">
-        <input ref={picker} type="file" accept="image/*" hidden aria-label="Picture file" onChange={(event) => void take(event.currentTarget.files?.[0])} />
-        <button type="button" onClick={() => picker.current?.click()}>
-          Choose Picture…
-        </button>
-        {picture && (
-          <button type="button" onClick={() => on_change("")}>
-            Remove
-          </button>
-        )}
-      </span>
-    </div>
-  );
-}
-
 export function ExerciseDialog({ initial, library, on_close }: { initial: Exercise | null; library: WorkoutLibrary; on_close: () => void }) {
   const [exercise, set_exercise] = useState<Exercise>(() => initial ?? blank_exercise());
-  const [muscle_draft, set_muscle_draft] = useState("");
   // The picture as changed here, or undefined while it is still the stored one.
   const [picture, set_picture] = useState<string | undefined>(undefined);
   const [fetching, set_fetching] = useState(false);
@@ -126,8 +94,19 @@ export function ExerciseDialog({ initial, library, on_close }: { initial: Exerci
       toast("An exercise needs a name.", { tone: "bad" });
       return;
     }
-    if (await succeeds(() => calls().save_exercise({ ...exercise, id: exercise.id || undefined, muscles: with_draft(exercise.muscles, muscle_draft), categories: exercise.categories, picture }))) on_close();
+    if (await succeeds(() => calls().save_exercise({ ...exercise, id: exercise.id || undefined, categories: exercise.categories, picture }))) on_close();
   }
+
+  // A chosen file is shrunk before it is shown.
+  async function take_file(file: File): Promise<void> {
+    try {
+      set_picture(await shrink_picture(file));
+    } catch (failure) {
+      toast(`Could not use that picture: ${describe_error(failure)}`, { tone: "bad" });
+    }
+  }
+
+  const muscles = useMemo(() => library.muscles.map((name, position) => ({ id: name, parent_id: null, position, name })), [library.muscles]);
 
   return (
     <Dialog
@@ -136,29 +115,37 @@ export function ExerciseDialog({ initial, library, on_close }: { initial: Exerci
       on_close={on_close}
       buttons={<DialogButtons can_save={!fetching} on_save={() => void save()} on_cancel={on_close} />}
     >
-      <WgerLookup on_pick={pick} />
-      <div className="form-rows">
-        <FormRow label="Name" id="exercise-name">
-          <input id="exercise-name" type="text" value={exercise.name} onChange={(event) => change({ name: event.currentTarget.value })} />
-        </FormRow>
-        <FormRow label="Measured as" id="exercise-measurement">
-          <Select<Measurement> label="Measured as" bare options={measurements.map((item) => [item.key, item.label])} value={exercise.measurement} on_change={(measurement) => change({ measurement })} />
-        </FormRow>
-        <FormRow label="Equipment" id="exercise-equipment">
-          <ComboField id="exercise-equipment" label="Equipment" placeholder="Barbell, dumbbell, none…" value={exercise.equipment} options={library.equipment} on_change={(equipment) => change({ equipment })} />
-        </FormRow>
-        <FormRow label="Muscles" id="exercise-muscles">
-          <ChipField id="exercise-muscles" label="Muscles" placeholder="Add a muscle…" values={exercise.muscles} draft={muscle_draft} suggestions={library.muscles} on_change={(muscles) => change({ muscles })} on_draft={set_muscle_draft} />
-        </FormRow>
-        <FormRow label="Categories" id="exercise-categories">
-          <CategoryEditor categories={library.categories} values={exercise.categories} on_change={(categories) => change({ categories })} />
-        </FormRow>
-        <FormRow label="Picture" id="exercise-picture">
-          <PictureField picture={picture ?? stored.data ?? ""} busy={fetching} on_change={set_picture} />
-        </FormRow>
-        <FormRow label="Notes" id="exercise-notes">
-          <textarea id="exercise-notes" rows={2} value={exercise.notes} onChange={(event) => change({ notes: event.currentTarget.value })} />
-        </FormRow>
+      <div className="form-sections">
+        <FormSection heading="Fill in from a database">
+          <div className="setting-row list">
+            <WgerLookup on_pick={pick} />
+          </div>
+        </FormSection>
+        <FormSection heading="Exercise">
+          <FormRow label="Name" id="exercise-name">
+            <input id="exercise-name" type="text" value={exercise.name} onChange={(event) => change({ name: event.currentTarget.value })} />
+          </FormRow>
+          <FormRow label="Measured as" id="exercise-measurement">
+            <Select<Measurement> id="exercise-measurement" label="Measured as" bare options={measurements.map((item) => [item.key, item.label])} value={exercise.measurement} on_change={(measurement) => change({ measurement })} />
+          </FormRow>
+          <FormRow label="Equipment" id="exercise-equipment">
+            <ComboField id="exercise-equipment" label="Equipment" placeholder="Barbell, dumbbell, none…" value={exercise.equipment} options={library.equipment} on_change={(equipment) => change({ equipment })} />
+          </FormRow>
+          <FormRow label="Muscles" id="exercise-muscles">
+            <TagPicker id="exercise-muscles" label="Muscles" placeholder="Add a muscle…" items={muscles} name_of={(muscle) => muscle.name} values={exercise.muscles} on_change={(values) => change({ muscles: values })} can_create />
+          </FormRow>
+          <FormRow label="Categories" id="exercise-categories">
+            <CategoryEditor id="exercise-categories" categories={library.categories} values={exercise.categories} on_change={(categories) => change({ categories })} />
+          </FormRow>
+        </FormSection>
+        <FormSection heading="Picture and notes">
+          <SettingRow label="Picture">
+            <ImagePicker label="The exercise's picture" src={picture ?? stored.data ?? ""} busy={fetching} on_file={(file) => void take_file(file)} on_remove={() => set_picture("")} />
+          </SettingRow>
+          <FormRow label="Notes" id="exercise-notes" wide>
+            <textarea id="exercise-notes" rows={3} value={exercise.notes} onChange={(event) => change({ notes: event.currentTarget.value })} />
+          </FormRow>
+        </FormSection>
       </div>
       <p className="muted small">
         Exercise data from <a href="https://wger.de" target="_blank" rel="noreferrer">wger</a>, licensed CC-BY-SA 4.0.
