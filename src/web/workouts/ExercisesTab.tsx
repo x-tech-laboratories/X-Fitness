@@ -4,22 +4,22 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useMemo, useState } from "react";
-import { SpecDialog, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
+import { SpecDialog, SpecRecords, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
 import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
 import { shrink_picture } from "@x-tech-laboratories/x-app/web/pictures";
-import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 import { HistoryButton, open_item_history } from "@x-tech-laboratories/x-app/app/web/item_history";
-import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { entity_columns, entity_words } from "@x-tech-laboratories/x-app/web/react/entity_views";
 
-import { measurement_of, measurements, type Exercise, type Measurement } from "../../shared/workouts/model.ts";
+import { measurements, type Exercise, type Measurement } from "../../shared/workouts/model.ts";
 import type { LibraryExercise, WorkoutLibrary } from "../../shared/workouts/store.ts";
 import type { WgerResult } from "../../shared/workouts/wger.ts";
 import { calls, succeeds, use_data } from "../api.ts";
-import { CategoryPaths, category_paths_text } from "../categories.tsx";
+import { exercise_entity } from "../../shared/workouts/entities.ts";
+import { category_paths_text } from "../categories.tsx";
 
 // ── Form ─────────────────────────────────────────────────────────────────────
 
@@ -161,22 +161,22 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
     confirm_delete(`Delete ${exercise.name}?`, "Workouts already logged keep their sets, shown as a deleted exercise.", () => succeeds(() => calls().delete_exercise(exercise.id)));
   }
 
-  const dash = (text: string) => text || "—";
-  const categories_text = (exercise: LibraryExercise) => category_paths_text(exercise.categories, library.categories);
-  const columns: TableColumn<LibraryExercise>[] = [
-    { label: "Name", cell: (exercise) => <span title={exercise.notes}>{exercise.name}</span>, text: (exercise) => exercise.name, sort: (exercise) => exercise.name.toLowerCase() },
-    { label: "Measured as", cell: (exercise) => measurement_of(exercise.measurement).label, text: (exercise) => measurement_of(exercise.measurement).label },
-    { label: "Equipment", cell: (exercise) => dash(exercise.equipment), text: (exercise) => exercise.equipment },
-    { label: "Muscles", cell: (exercise) => dash(exercise.muscles.join(", ")), text: (exercise) => exercise.muscles.join(", ") },
-    { label: "Categories", cell: (exercise) => (exercise.categories.length ? <CategoryPaths ids={exercise.categories} categories={library.categories} /> : "—"), text: categories_text, sort: (exercise) => categories_text(exercise).toLowerCase() },
-    { label: "Last done", cell: (exercise) => dash(exercise.last_done ?? ""), text: (exercise) => exercise.last_done ?? "", sort: (exercise) => exercise.last_done },
-    row_actions_column<LibraryExercise>({
-      name: (exercise) => exercise.name,
-      edit: set_editing,
-      history: (exercise) => <HistoryButton kind="exercise" item_id={exercise.id} name={exercise.name} />,
-      remove,
-    }),
-  ];
+  const columns = useMemo(() => {
+    const categories_text = (exercise: LibraryExercise) => category_paths_text(exercise.categories, library.categories);
+    return entity_columns<LibraryExercise>(exercise_entity, {
+      fields: {
+        measurement: { label: "Measured as", options: measurements.map((measurement): [string, string] => [measurement.key, measurement.label]) },
+        picture: false,
+      },
+      after: {
+        equipment: [{ kind: "computed", label: "Muscles", text: (exercise) => exercise.muscles.join(", ") }],
+        categories: [
+          { kind: "computed", label: "Categories", text: categories_text },
+          { kind: "computed", label: "Last done", text: (exercise) => exercise.last_done ?? "" },
+        ],
+      },
+    });
+  }, [library.categories]);
   // The grid shows each exercise as a tile with its picture; a tile opens its form in place, so the grid keeps its scroll.
   const grid = {
     image: (exercise: LibraryExercise) => pictures.data?.[exercise.id],
@@ -199,8 +199,20 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
 
   return (
     <>
-      <DataTable caption="Exercises" columns={columns} rows={library.exercises} row_key={(exercise) => exercise.id} search grid={grid} wrap_class="workouts-exercise-grid" on_add={() => set_editing("new")} add_label="Add exercise" />
-      {library.exercises.length === 0 && <Empty title="No exercises." hint="Add one by hand or look it up in wger." />}
+      <SpecRecords<LibraryExercise>
+        {...entity_words(exercise_entity)}
+        columns={columns}
+        rows={library.exercises}
+        row_key={(exercise) => exercise.id}
+        row_label={(exercise) => exercise.name}
+        // The exercise's own dialog looks it up in wger and loads its picture after it opens, which a form spec cannot hold.
+        dialog={(exercise, close_dialog) => <ExerciseDialog key={exercise?.id ?? "new"} initial={exercise} library={library} on_close={close_dialog} />}
+        row_actions={(exercise) => <HistoryButton kind="exercise" item_id={exercise.id} name={exercise.name} />}
+        on_remove={remove}
+        search
+        grid={grid}
+        wrap_class="workouts-exercise-grid"
+      />
       {editing && <ExerciseDialog key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} library={library} on_close={close} />}
     </>
   );
