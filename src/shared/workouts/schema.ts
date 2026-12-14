@@ -3,6 +3,9 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { index, integer, real, sqliteTable, text } from "@x-tech-laboratories/x-app/drizzle";
+import { drizzle_table } from "@x-tech-laboratories/x-app/entity_drizzle";
+
+import { exercise_entity } from "./entities.ts";
 
 // ── Tables ───────────────────────────────────────────────────────────────────
 
@@ -16,17 +19,7 @@ export const workout_categories = sqliteTable("workout_categories", {
   position: real().notNull().default(0),
 });
 
-export const exercises = sqliteTable("exercises", {
-  id: text().primaryKey(),
-  name: text().notNull().default(""),
-  measurement: text().notNull().default("weight"),
-  equipment: text().notNull().default(""),
-  muscles: text().notNull().default("[]"),
-  categories: text().notNull().default("[]"),
-  notes: text().notNull().default(""),
-  // A data URL of a small picture, or empty for none.
-  picture: text().notNull().default(""),
-});
+export const exercises = drizzle_table(exercise_entity);
 
 export const programs = sqliteTable("programs", {
   id: text().primaryKey(),
