@@ -5,8 +5,7 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useMemo } from "react";
-import { entity_columns, entity_form_spec } from "@x-tech-laboratories/x-app/web/react/entity_views";
-import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { entity_columns, entity_form_spec, entity_words } from "@x-tech-laboratories/x-app/web/react/entity_views";
 import { SpecRecords } from "@x-tech-laboratories/x-app/web/react/spec_form";
 
 import { grocery_item_entity } from "../../shared/diet/entities.ts";
@@ -31,10 +30,9 @@ function use_views(data: DietData, foods: Record<string, Food>, prefill_comment:
     const name_of = (id: string) => foods[id]?.name ?? "(deleted food)";
     const fields = {
       food_id: {
-        options: data.foods.map((food): [string, string] => [food.id, food_label(food)]),
         // A new line picks a food not on the list yet, found by its categories; a line's food stays as it was added.
+        options: [["", on_list.size >= data.foods.length ? "Every food is already listed" : "Select food…"] as [string, string]],
         groups: (line: GroceryItem) => categorized_groups(data.foods, data.categories, food_label, line.id ? undefined : on_list),
-        placeholder: "Select food…",
         hidden: (line: GroceryItem) => line.id !== "",
         // Picking a food offers its own unit, brand and, when Settings asks, comment; the line keeps its own copy.
         on_pick: (_line: GroceryItem, id: string) => ({ unit: foods[id]?.serving_unit ?? "", brand: foods[id]?.brand ?? "", ...(prefill_comment ? { comment: foods[id]?.comment ?? "" } : {}) }),
@@ -42,7 +40,7 @@ function use_views(data: DietData, foods: Record<string, Food>, prefill_comment:
       amount: { min: 0.01 },
       unit: { suggestions: (line: GroceryItem) => units_for(foods[line.food_id], data.units) },
       brand: { suggestions: data.brands },
-      done: { label: "Bought" },
+      done: { label: "Bought", hidden: (line: GroceryItem) => line.id === "" },
       added_at: false as const,
     };
     const categories_of = (line: GroceryItem) => category_paths_text(foods[line.food_id]?.categories ?? [], data.categories);
@@ -69,9 +67,8 @@ export function GroceryTab({ data, settings }: { data: DietData; settings: Recor
 
   return (
     <div className="stack tight">
-      {data.grocery.length === 0 && <Empty title="Nothing on the list." />}
       <SpecRecords<GroceryItem>
-        caption="Grocery list"
+        {...entity_words(grocery_item_entity)}
         columns={columns}
         rows={data.grocery}
         row_key={(item) => item.id}
@@ -80,7 +77,6 @@ export function GroceryTab({ data, settings }: { data: DietData; settings: Recor
         can_save={(line) => line.food_id !== ""}
         on_save={save}
         new_row={new_line}
-        add_label="Add to the list"
         on_remove={(item) => void attempt_value(() => calls().remove_grocery_item(item.id))}
         wrap_class="fit"
         tools={<button type="button" disabled={done_count === 0} onClick={() => void attempt_value(() => calls().clear_bought_groceries())}>Clear checked ({done_count})</button>}

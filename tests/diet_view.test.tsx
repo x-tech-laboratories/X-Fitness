@@ -248,8 +248,8 @@ describe("diet grocery, categories and units", () => {
     const id = methods.save_food(oats);
     show(["grocery"]);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Add to the list" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add to the list" });
+    fireEvent.click(await screen.findByRole("button", { name: "Add grocery item" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add grocery item" });
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Food" }), { target: { value: id } });
     expect((within(dialog).getByRole("textbox", { name: "Comment" }) as HTMLInputElement).value).toBe("Big bag");
     expect((within(dialog).getByRole("combobox", { name: "Brand" }) as HTMLInputElement).value).toBe("Quaker");
@@ -257,7 +257,7 @@ describe("diet grocery, categories and units", () => {
 
     fireEvent.click(await screen.findByRole("checkbox", { name: "Oats bought" }));
     fireEvent.click(await screen.findByRole("button", { name: "Clear checked (1)" }));
-    expect(await screen.findByText("Nothing on the list.")).toBeTruthy();
+    expect(await screen.findByText("No grocery items yet")).toBeTruthy();
     expect(methods.get_diet().grocery).toEqual([]);
   });
 
