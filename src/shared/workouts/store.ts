@@ -37,6 +37,7 @@ import {
 } from "./model.ts";
 import { evaluate_progression, type Outcome } from "./progression.ts";
 import { category_sets, daily_activity, exercise_history, exercise_stats, exercise_trend, leaderboard, leaderboards, weekly_totals, type CategorySets, type DayActivity, type ExerciseStats, type HistoryRecord, type TrendPoint, type WeekTotals } from "./reports.ts";
+import { exercise_entity } from "./entities.ts";
 import { exercises, program_sessions, programs, session_exercises, workout_categories, workout_exercises, workout_sets, workout_tables, workouts } from "./schema.ts";
 import { workout_setting_defaults } from "./settings.ts";
 import { search_wger, wger_picture, type WgerResult } from "./wger.ts";
@@ -474,6 +475,8 @@ export const workouts_feature = define_feature({
   migrations: migrations.map((migration) => migration.statements),
   tables: synced_tables(workout_tables),
   methods: {
+    // Deleting an exercise; sessions and logged sets keep its id and show it as a deleted exercise.
+    ...exercise_entity.methods,
     // ── Library ──
 
     get_workout_library: (database: SqlDatabase): WorkoutLibrary => {
@@ -525,10 +528,6 @@ export const workouts_feature = define_feature({
       return Object.fromEntries(rows.map((row) => [row.id, row.picture]));
     },
 
-    // Sessions and logged sets keep the id, and show it as a deleted exercise.
-    delete_exercise: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(exercises).where(eq(exercises.id, id)).run();
-    },
 
     search_wger_exercises: (_database: SqlDatabase, term: string): Promise<WgerResult[]> => search_wger(term),
 
@@ -811,6 +810,6 @@ export const workouts_feature = define_feature({
       return summary;
     },
   },
-  api: workouts_api,
+  api: { ...exercise_entity.api, ...workouts_api },
   settings: settings_of(workout_setting_defaults),
 });

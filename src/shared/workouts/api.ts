@@ -77,7 +77,6 @@ export const workouts_api = {
   },
   get_exercise_picture: { description: "An exercise's picture as a data URL, or an empty string when it has none.", params: [{ name: "id", schema: id_of("exercise") }] },
   list_exercise_pictures: { description: "The picture of every exercise that has one, as data URLs by exercise id.", params: [] },
-  delete_exercise: { description: "Deletes an exercise; sessions and logged sets naming it show it as deleted.", params: [{ name: "id", schema: id_of("exercise") }] },
   search_wger_exercises: {
     description: "Searches the public wger exercise database by name, for exercises to add with save_exercise.",
     params: [{ name: "term", schema: text("Part of the exercise's name.") }],
