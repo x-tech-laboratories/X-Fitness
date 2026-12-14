@@ -196,9 +196,11 @@ describe("diet foods and recipes", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add recipe" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Porridge" } });
     type_number(screen.getByRole("textbox", { name: "Servings" }), "2");
-    fireEvent.change(screen.getByRole("combobox", { name: "Ingredient to add" }), { target: { value: id } });
     fireEvent.click(screen.getByRole("button", { name: "Add ingredient" }));
-    expect(screen.getByRole("status", { name: "Per serving" }).textContent).toBe("Per serving: 190 kcal, 6.5 g protein, 30 g carbs, 3.5 g fat");
+    const picker = screen.getByRole("dialog", { name: "Add ingredient" });
+    fireEvent.change(within(picker).getByRole("combobox", { name: "Food" }), { target: { value: id } });
+    fireEvent.click(within(picker).getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("status", { name: "Per serving" }).textContent).toBe("190 kcal, 6.5 g protein, 30 g carbs, 3.5 g fat");
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("cell", { name: "Porridge" })).toBeTruthy();
