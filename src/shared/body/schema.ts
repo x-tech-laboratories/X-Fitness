@@ -2,21 +2,16 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { index, integer, primaryKey, real, sqliteTable, text } from "@x-tech-laboratories/x-app/drizzle";
+import { index, primaryKey, real, sqliteTable, text } from "@x-tech-laboratories/x-app/drizzle";
+import { drizzle_table } from "@x-tech-laboratories/x-app/entity_drizzle";
+
+import { body_metric_entity, body_photo_entity } from "./entities.ts";
 
 // ── Tables ───────────────────────────────────────────────────────────────────
 
-export const body_metrics = sqliteTable("body_metrics", {
-  id: text().primaryKey(),
-  name: text().notNull(),
-  kind: text().notNull(),
-  unit: text().notNull().default(""),
-  comment: text().notNull().default(""),
-  position: integer().notNull().default(0),
-  // What the metric stands for, such as "waist" or "skinfold_thigh"; empty for nothing.
-  role: text().notNull().default(""),
-});
+export const body_metrics = drizzle_table(body_metric_entity);
 
+// Readings, days and goals are keyed by what they are about rather than an id, so they stay plain tables.
 export const body_readings = sqliteTable(
   "body_readings",
   {
@@ -40,20 +35,7 @@ export const body_goals = sqliteTable("body_goals", {
   value: real().notNull(),
 });
 
-// A progress photo: the day it was taken, the pose, and the picture whole and small, each a data URL.
-export const body_photos = sqliteTable(
-  "body_photos",
-  {
-    id: text().primaryKey(),
-    date: text().notNull(),
-    // "front", "side", "back" or "" for any other.
-    pose: text().notNull().default(""),
-    comment: text().notNull().default(""),
-    picture: text().notNull(),
-    thumbnail: text().notNull().default(""),
-  },
-  (table) => [index("body_photos_by_date").on(table.date)],
-);
+export const body_photos = drizzle_table(body_photo_entity, { extra: (table) => [index("body_photos_by_date").on(table.date)] });
 
 // Parents first, as sync applies them.
 export const body_tables = [body_metrics, body_readings, body_days, body_goals, body_photos];
