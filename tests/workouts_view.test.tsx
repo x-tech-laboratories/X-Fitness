@@ -205,7 +205,7 @@ describe("workouts plans and library", () => {
     const store = open_page();
     view(["exercises"]);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Add Exercise" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add exercise" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("searchbox", { name: "Search exercise databases" }), { target: { value: "row" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Search" }));

@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { SpecDialog, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
-import { Segmented, SearchBox } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Segmented } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
 import { MediaGrid, MediaTile } from "@x-tech-laboratories/x-app/web/react/media";
 import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
@@ -22,7 +22,7 @@ import { measurement_of, measurements, type Exercise, type Measurement } from ".
 import type { LibraryExercise, WorkoutLibrary } from "../../shared/workouts/store.ts";
 import type { WgerResult } from "../../shared/workouts/wger.ts";
 import { calls, succeeds, use_data } from "../api.ts";
-import { CategoryFilterSelect, CategoryPaths, category_paths_text, use_category_filter } from "../categories.tsx";
+import { CategoryPaths, category_paths_text } from "../categories.tsx";
 
 // ── Form ─────────────────────────────────────────────────────────────────────
 
@@ -122,7 +122,7 @@ export function ExerciseDialog({ initial, library, on_close }: { initial: Exerci
 
   return (
     <SpecDialog
-      title={initial ? `Edit ${initial.name}` : "Add Exercise"}
+      title={initial ? `Edit ${initial.name}` : "Add exercise"}
       spec={spec}
       initial={{ ...(initial ?? blank_exercise()), picture: start_picture, fetching: false }}
       can_save={(record) => record.name.trim() !== "" && !record.fetching}
@@ -194,8 +194,6 @@ function ExerciseGrid({ exercises, on_edit, on_remove }: ExerciseGridProps) {
 // An exercise's id after the tab in the route, such as from a tile opened in a new tab, opens its form.
 export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; open_id?: string }) {
   const [editing, set_editing] = useState<Exercise | "new" | null>(null);
-  const [search, set_search] = useState("");
-  const filter = use_category_filter(library.exercises, library.categories);
   const [layout, set_layout] = use_pref<Layout>("x-fitness-workouts-exercise-layout", "table", is_layout);
   const linked = library.exercises.find((exercise) => exercise.id === open_id);
 
@@ -208,23 +206,19 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
     if (open_id) location.hash = "#/workouts/exercises";
   }
 
-  const visible = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return filter.filtered.filter((exercise) => !needle || exercise.name.toLowerCase().includes(needle));
-  }, [filter.filtered, search]);
-
   function remove(exercise: LibraryExercise): void {
     confirm_delete(`Delete ${exercise.name}?`, "Workouts already logged keep their sets, shown as a deleted exercise.", () => succeeds(() => calls().delete_exercise(exercise.id)));
   }
 
   const dash = (text: string) => text || "—";
+  const categories_text = (exercise: LibraryExercise) => category_paths_text(exercise.categories, library.categories);
   const columns: TableColumn<LibraryExercise>[] = [
-    { label: "Name", cell: (exercise) => <span title={exercise.notes}>{exercise.name}</span>, sort: (exercise) => exercise.name.toLowerCase() },
-    { label: "Measured as", cell: (exercise) => measurement_of(exercise.measurement).label },
-    { label: "Equipment", cell: (exercise) => dash(exercise.equipment) },
-    { label: "Muscles", cell: (exercise) => dash(exercise.muscles.join(", ")) },
-    { label: "Categories", cell: (exercise) => (exercise.categories.length ? <CategoryPaths ids={exercise.categories} categories={library.categories} /> : "—"), sort: (exercise) => category_paths_text(exercise.categories, library.categories).toLowerCase() },
-    { label: "Last done", cell: (exercise) => dash(exercise.last_done ?? ""), sort: (exercise) => exercise.last_done },
+    { label: "Name", cell: (exercise) => <span title={exercise.notes}>{exercise.name}</span>, text: (exercise) => exercise.name, sort: (exercise) => exercise.name.toLowerCase() },
+    { label: "Measured as", cell: (exercise) => measurement_of(exercise.measurement).label, text: (exercise) => measurement_of(exercise.measurement).label },
+    { label: "Equipment", cell: (exercise) => dash(exercise.equipment), text: (exercise) => exercise.equipment },
+    { label: "Muscles", cell: (exercise) => dash(exercise.muscles.join(", ")), text: (exercise) => exercise.muscles.join(", ") },
+    { label: "Categories", cell: (exercise) => (exercise.categories.length ? <CategoryPaths ids={exercise.categories} categories={library.categories} /> : "—"), text: categories_text, sort: (exercise) => categories_text(exercise).toLowerCase() },
+    { label: "Last done", cell: (exercise) => dash(exercise.last_done ?? ""), text: (exercise) => exercise.last_done ?? "", sort: (exercise) => exercise.last_done },
     row_actions_column<LibraryExercise>({
       name: (exercise) => exercise.name,
       edit: set_editing,
@@ -232,23 +226,23 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
       remove,
     }),
   ];
+  const view_switch = <Segmented label="Show exercises as" choices={layouts} value={layout} on_change={set_layout} />;
 
   return (
     <>
-      <Toolbar>
-        <button type="button" className="accent solid" onClick={() => set_editing("new")}>
-          Add Exercise
-        </button>
-        <SearchBox label="Search exercises" value={search} on_input={set_search} />
-        <Segmented label="Show exercises as" choices={layouts} value={layout} on_change={set_layout} />
-        <CategoryFilterSelect categories={library.categories} view={filter} />
-      </Toolbar>
-      {visible.length === 0 ? (
-        <Empty title="No exercises." hint={library.exercises.length === 0 ? "Add one by hand or look it up in wger." : "Nothing matches the search."} />
-      ) : layout === "grid" ? (
-        <ExerciseGrid exercises={visible} on_edit={set_editing} on_remove={remove} />
+      {layout === "grid" ? (
+        <>
+          <Toolbar>
+            {view_switch}
+            <button type="button" className="accent solid" onClick={() => set_editing("new")}>Add exercise</button>
+          </Toolbar>
+          {library.exercises.length === 0 ? <Empty title="No exercises." hint="Add one by hand or look it up in wger." /> : <ExerciseGrid exercises={library.exercises} on_edit={set_editing} on_remove={remove} />}
+        </>
       ) : (
-        <DataTable columns={columns} rows={visible} row_key={(exercise) => exercise.id} />
+        <>
+          <DataTable caption="Exercises" columns={columns} rows={library.exercises} row_key={(exercise) => exercise.id} search view_tools={view_switch} on_add={() => set_editing("new")} add_label="Add exercise" />
+          {library.exercises.length === 0 && <Empty title="No exercises." hint="Add one by hand or look it up in wger." />}
+        </>
       )}
       {editing && <ExerciseDialog key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} library={library} on_close={close} />}
     </>
