@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { migrate } from "@x-tech-laboratories/x-app/sql";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import * as diet_entities from "../src/shared/diet/entities.ts";
 import { shown_nutrients, target_of, with_shown } from "../src/shared/diet/labels.ts";
 import { default_meals, empty_nutrients, entry_meal, food_units, food_unit_problems, meal_at, normalize_food, normalize_meals, nutrients, target_progress } from "../src/shared/diet/model.ts";
 import { bind_methods, features, open_store, setting_defaults, sync_engine } from "../src/shared/store.ts";
@@ -31,6 +32,11 @@ const eggs = {
 };
 
 describe("diet store", () => {
+  it("keeps every diet record but units in the table its entity defines", () => {
+    const { database } = open_methods();
+    for (const entity of Object.values(diet_entities)) expect(entity.schema_problems(database)).toEqual([]);
+  });
+
   it("keeps its tables in sync order and its targets among the settings", () => {
     const { database } = open_methods();
     const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'diet_%'").all().map((row) => row.name);
