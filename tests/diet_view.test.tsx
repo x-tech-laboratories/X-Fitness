@@ -312,7 +312,7 @@ describe("diet grocery, categories and units", () => {
     cleanup();
     show(["grocery"]);
     const line = (await screen.findByRole("checkbox", { name: "Oats bought" })).closest("tr")!;
-    expect(within(line).getByRole("button", { name: "Remove Oats" })).toBeTruthy();
+    expect(within(line).getByRole("button", { name: "Delete Oats" })).toBeTruthy();
     const grocery = screen.getByRole("table");
     expect(grocery.parentElement!.classList.contains("fit")).toBe(true);
     expect(within(grocery).getAllByRole("columnheader").at(-1)!.style.width).toBe("92px");
