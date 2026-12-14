@@ -160,17 +160,19 @@ describe("diet foods and recipes", () => {
     show(["foods"]);
 
     fireEvent.click(await screen.findByRole("button", { name: "Add food" }));
-    expect(screen.getByText("Set a USDA FoodData Central API key in Settings to also search USDA.")).toBeTruthy();
-    const search = screen.getByRole("searchbox", { name: "Search Open Food Facts" });
+    const search = screen.getByRole("searchbox", { name: "Search food databases" });
     fireEvent.change(search, { target: { value: "peanut butter" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     fireEvent.click(await screen.findByRole("button", { name: "Use Peanut Butter" }));
 
     expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Peanut Butter");
-    expect((screen.getByRole("textbox", { name: "Calories" }) as HTMLInputElement).value).toBe("600");
-    expect((screen.getByRole("textbox", { name: "Sodium" }) as HTMLInputElement).value).toBe("400");
-    expect((screen.getByRole("textbox", { name: "Vitamin E" }) as HTMLInputElement).value).toBe("9");
-    type_number(screen.getByRole("textbox", { name: "Selenium" }), "4.1");
+    expect((screen.getByRole("textbox", { name: "Calories per serving" }) as HTMLInputElement).value).toBe("600");
+    expect((screen.getByRole("textbox", { name: "Sodium per serving" }) as HTMLInputElement).value).toBe("400");
+    expect((screen.getByRole("textbox", { name: "Vitamin E per serving" }) as HTMLInputElement).value).toBe("9");
+    expect(screen.queryByRole("textbox", { name: "Selenium per serving" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^All nutrients/ }));
+    fireEvent.click(within(screen.getByRole("cell", { name: /Minerals/ })).getByRole("button", { name: "Expand" }));
+    type_number(screen.getByRole("textbox", { name: "Selenium per serving" }), "4.1");
     const categories = screen.getByRole("combobox", { name: "Categories" });
     fireEvent.focus(categories);
     fireEvent.change(categories, { target: { value: "Spreads" } });
@@ -194,9 +196,11 @@ describe("diet foods and recipes", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add recipe" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Porridge" } });
     type_number(screen.getByRole("textbox", { name: "Servings" }), "2");
-    fireEvent.change(screen.getByRole("combobox", { name: "Ingredient to add" }), { target: { value: id } });
     fireEvent.click(screen.getByRole("button", { name: "Add ingredient" }));
-    expect(screen.getByRole("status", { name: "Per serving" }).textContent).toBe("Per serving: 190 kcal, 6.5 g protein, 30 g carbs, 3.5 g fat");
+    const picker = screen.getByRole("dialog", { name: "Add ingredient" });
+    fireEvent.change(within(picker).getByRole("combobox", { name: "Food" }), { target: { value: id } });
+    fireEvent.click(within(picker).getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("status", { name: "Per serving" }).textContent).toBe("190 kcal, 6.5 g protein, 30 g carbs, 3.5 g fat");
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("cell", { name: "Porridge" })).toBeTruthy();

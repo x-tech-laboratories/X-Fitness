@@ -172,12 +172,15 @@ describe("workouts plans and library", () => {
 
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), { target: { value: "Day A" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add Exercise" }));
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Exercise 1" }), { target: { value: store.get_workout_library().exercises[0]!.id } });
-    commit(within(dialog).getByRole("textbox", { name: "Target reps" }), "5");
-    commit(within(dialog).getByRole("textbox", { name: "Target weight" }), "225");
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Progression" }), { target: { value: "double" } });
-    expect((within(dialog).getByRole("textbox", { name: "Max reps" }) as HTMLInputElement).value).toBe("10");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add exercise" }));
+    const entry_form = await screen.findByRole("dialog", { name: "Add exercise" });
+    fireEvent.change(within(entry_form).getByRole("combobox", { name: "Exercise" }), { target: { value: store.get_workout_library().exercises[0]!.id } });
+    commit(within(entry_form).getByRole("textbox", { name: "Target reps" }), "5");
+    commit(within(entry_form).getByRole("textbox", { name: "Target weight" }), "225");
+    fireEvent.change(within(entry_form).getByRole("combobox", { name: "Progression" }), { target: { value: "double" } });
+    expect((within(entry_form).getByRole("textbox", { name: "Max reps" }) as HTMLInputElement).value).toBe("10");
+    fireEvent.click(within(entry_form).getByRole("button", { name: "Save" }));
+    expect(within(dialog).getByRole("cell", { name: "5 reps × 225 lb" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("3 × Squat — 5 reps × 225 lb · 90s rest")).toBeTruthy();
@@ -204,7 +207,7 @@ describe("workouts plans and library", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Add Exercise" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByRole("searchbox", { name: "Search the wger exercise database" }), { target: { value: "row" } });
+    fireEvent.change(within(dialog).getByRole("searchbox", { name: "Search exercise databases" }), { target: { value: "row" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Search" }));
     fireEvent.click(await within(dialog).findByRole("button", { name: /Rowing Machine/ }));
     expect((within(dialog).getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Rowing Machine");
@@ -236,15 +239,15 @@ describe("workouts plans and library", () => {
     expect(location.hash).toBe(hash);
     let dialog = await screen.findByRole("dialog");
     expect(((await within(dialog).findByRole("img", { name: "The exercise's picture" })) as HTMLImageElement).src).toBe("data:image/png;base64,AAAA");
-    fireEvent.change(within(dialog).getByLabelText("Picture file"), { target: { files: [new File(["x"], "squat.jpg", { type: "image/jpeg" })] } });
+    fireEvent.change(within(dialog).getByLabelText("Choose a file for the exercise's picture"), { target: { files: [new File(["x"], "squat.jpg", { type: "image/jpeg" })] } });
     await waitFor(() => expect((within(dialog).getByRole("img", { name: "The exercise's picture" }) as HTMLImageElement).src).toBe(shrunk));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(store.get_exercise_picture(squat)).toBe(shrunk));
 
     fireEvent.click(await within(grid).findByRole("link", { name: "Squat" }));
     dialog = await screen.findByRole("dialog");
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Remove" }));
-    expect(within(dialog).getByText("No picture.")).toBeTruthy();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Remove the exercise's picture" }));
+    expect(within(dialog).getByRole("button", { name: "Choose the exercise's picture" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(store.get_exercise_picture(squat)).toBe(""));
   });

@@ -194,7 +194,7 @@ describe("body metrics dialog", () => {
     show(["metrics"]);
 
     const row = await screen.findByRole("row", { name: /Waist/ });
-    expect(within(row).getAllByRole("button").map((button) => button.textContent)).toContain("Edit");
+    expect(within(row).getAllByRole("button").map((button) => button.getAttribute("title") ?? button.textContent)).toContain("Edit");
     expect(within(row).queryByRole("button", { name: /History|Delete|Move/ })).toBeNull();
     fireEvent.click(within(row).getByRole("button", { name: "Edit Waist" }));
     const dialog = await screen.findByRole("dialog", { name: "Edit Waist" });

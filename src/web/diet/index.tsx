@@ -55,7 +55,7 @@ export function DietView({ parts }: { parts: string[] }) {
                 <>
                   {tab === "diary" && <DiaryTab data={diet} settings={values} energy={energy} />}
                   {tab === "recipes" && <RecipesTab data={diet} energy={energy} />}
-                  {tab === "foods" && <FoodsTab data={diet} energy={energy} shown={shown_nutrients(values)} has_usda_key={String(values["diet.usda_api_key"] ?? "").trim() !== ""} />}
+                  {tab === "foods" && <FoodsTab data={diet} energy={energy} shown={shown_nutrients(values)} />}
                   {tab === "grocery" && <GroceryTab data={diet} settings={values} />}
                   {tab === "categories" && <CategoriesTab data={diet} />}
                   {tab === "units" && <UnitsTab data={diet} />}

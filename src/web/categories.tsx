@@ -41,9 +41,10 @@ export function category_paths_text(ids: string[], categories: Category[]): stri
 // ── Picking ──────────────────────────────────────────────────────────────────
 
 // Chips for an item's categories and a field searching the tree for more; text matching none is made a category on save.
-export function CategoryEditor({ categories, values, on_change }: { categories: Category[]; values: string[]; on_change: (values: string[]) => void }) {
+export function CategoryEditor({ id, categories, values, on_change }: { id?: string; categories: Category[]; values: string[]; on_change: (values: string[]) => void }) {
   return (
     <TreeChipField
+      id={id}
       label="Categories"
       items={categories}
       name_of={(category) => category.name}

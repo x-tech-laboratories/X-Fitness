@@ -1,10 +1,11 @@
-// The Diet section's own pieces: a food's unit picker and the nutrient fields.
+// The Diet section's own pieces: a food's unit picker and the nutrient table.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
 import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
-import { FormGroup } from "@x-tech-laboratories/x-app/web/react/layout";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { useMemo, useState } from "react";
 
 import {
   food_units,
@@ -12,6 +13,7 @@ import {
   nutrients,
   serving_unit,
   type Food,
+  type NutrientGroup,
   type NutrientInfo,
   type NutrientKey,
   type Nutrients,
@@ -42,47 +44,81 @@ interface NutrientFieldsProps {
   on_change: (key: NutrientKey, stored: number) => void;
 }
 
-// Each group's fields under its heading, the first group's without one when bare_first.
-function NutrientGroups({ infos, values, energy, on_change, bare_first = false }: NutrientFieldsProps & { infos: NutrientInfo[]; bare_first?: boolean }) {
-  const groups = nutrient_groups.map((group) => ({ ...group, infos: infos.filter((info) => info.group === group.id) })).filter((group) => group.infos.length > 0);
+interface NutrientRow {
+  id: string;
+  label: string;
+  info?: NutrientInfo;
+  children?: NutrientRow[];
+}
+
+// Calories, Protein, Carbs and Fat at the top, the carbohydrates under Carbs and the fats under Fat, then a heading row
+// for each other group; salt is sodium seen another way, so it stays out.
+function nutrient_tree(): NutrientRow[] {
+  const listed = nutrients.filter((info) => !info.scale);
+  const leaf = (info: NutrientInfo): NutrientRow => ({ id: info.id, label: info.label, info });
+  const of_group = (group: NutrientGroup): NutrientRow[] => listed.filter((info) => info.group === group).map(leaf);
+  const under: Partial<Record<NutrientKey, NutrientGroup>> = { carbs: "carbs", fat: "fats" };
+  const top = listed.filter((info) => info.group === "macros").map((info) => {
+    const group = under[info.key];
+    return group ? { ...leaf(info), children: of_group(group) } : leaf(info);
+  });
+  const rest = nutrient_groups
+    .filter((group) => !["macros", "carbs", "fats"].includes(group.id))
+    .map((group): NutrientRow => ({ id: `group-${group.id}`, label: group.label, children: of_group(group.id) }))
+    .filter((row) => row.children!.length > 0);
+  return [...top, ...rest];
+}
+
+// The rows worth listing: the nutrients Settings shows and those the food has, under their parents; every one with all.
+function listed_rows(rows: NutrientRow[], keep: (info: NutrientInfo) => boolean): NutrientRow[] {
+  return rows.flatMap((row) => {
+    const children = row.children && listed_rows(row.children, keep);
+    const kept = (row.info !== undefined && keep(row.info)) || (children !== undefined && children.length > 0);
+    return kept ? [{ ...row, ...(children ? { children } : {}) }] : [];
+  });
+}
+
+// The nutrients Settings shows and those the food has, as one tree table in the units they are shown in, and every
+// nutrient, folded by group, once All nutrients is picked. on_change gets the value as stored.
+export function NutrientTable({ shown, values, energy, on_change }: NutrientFieldsProps & { shown: NutrientInfo[] }) {
+  const tree = useMemo(nutrient_tree, []);
+  const [all, set_all] = useState(false);
+  // The short list opens whole; all of them start folded, so a group opens to what it holds.
+  const [expanded, set_expanded] = useState<string[] | true>(true);
+  const rows = useMemo(() => (all ? tree : listed_rows(tree, (info) => shown.includes(info) || values[info.key] > 0)), [all, tree, shown, values]);
+  const hidden = nutrients.filter((info) => !info.scale).length - count_nutrients(rows);
+  const columns = useMemo((): TableColumn<NutrientRow>[] => [
+    { label: "Nutrient", id: "name", card_label: false, cell: (row) => row.label },
+    {
+      label: "Amount",
+      id: "amount",
+      width: 150,
+      card_label: false,
+      cell: ({ info }) => info && (
+        <NumberField
+          label={`${info.label} per serving`}
+          bare
+          min={0}
+          step={steps[info.shown]}
+          value={field_value(to_shown_value(info, values[info.key], energy))}
+          on_change={(shown_value) => on_change(info.key, to_stored_value(info, shown_value ?? 0, energy))}
+        />
+      ),
+    },
+    { label: "Unit", id: "unit", width: 72, class: "unit-cell", card_label: false, cell: ({ info }) => (info ? shown_unit(info, energy) : "") },
+  ], [values, energy, on_change]);
   return (
-    <div className="stack">
-      {groups.map((group, index) => (
-        <div key={group.id} className="stack tight">
-          {!(bare_first && index === 0) && <h3>{group.label}</h3>}
-          <div className="diet-nutrient-grid">
-            {group.infos.map((info) => (
-              <NumberField
-                key={info.id}
-                label={info.label}
-                unit={shown_unit(info, energy)}
-                min={0}
-                step={steps[info.shown]}
-                value={field_value(to_shown_value(info, values[info.key], energy))}
-                on_change={(shown) => on_change(info.key, to_stored_value(info, shown ?? 0, energy))}
-              />
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
+    <>
+      <DataTable form caption="Nutrients" columns={columns} rows={rows} row_key={(row) => row.id} get_children={(row) => row.children} expanded={expanded} on_expanded_change={set_expanded} />
+      {(all || hidden > 0) && (
+        <button type="button" className="link" aria-expanded={all} onClick={() => { set_all(!all); set_expanded(all ? true : []); }}>
+          {all ? "Fewer nutrients" : `All nutrients (${hidden} more)`}
+        </button>
+      )}
+    </>
   );
 }
 
-// A field per nutrient Settings shows, in the units they are shown in, and the rest folded away until a food has some of
-// them; on_change gets the value as stored.
-export function NutrientFields({ shown, ...props }: NutrientFieldsProps & { shown: NutrientInfo[] }) {
-  // Salt is only another view of sodium, so it stays out of the rest.
-  const rest = nutrients.filter((info) => !shown.includes(info) && !info.scale);
-
-  return (
-    <div className="stack">
-      <NutrientGroups {...props} infos={shown} bare_first />
-      {rest.length > 0 && (
-        <FormGroup summary="More nutrients" open={rest.some((info) => props.values[info.key] > 0)}>
-          <NutrientGroups {...props} infos={rest} />
-        </FormGroup>
-      )}
-    </div>
-  );
+function count_nutrients(rows: NutrientRow[]): number {
+  return rows.reduce((total, row) => total + (row.info ? 1 : 0) + count_nutrients(row.children ?? []), 0);
 }

@@ -6,11 +6,12 @@
 import { useMemo, useState } from "react";
 import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
 import { NumberField } from "@x-tech-laboratories/x-app/web/react/controls";
-import { FormRow, PageHeading, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { FormRow, FormSection, PageHeading, SettingRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
 import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
-import { FormButtons } from "@x-tech-laboratories/x-app/web/react/forms";
+import { DialogButtons, FormButtons } from "@x-tech-laboratories/x-app/web/react/forms";
 import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
 import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
@@ -31,41 +32,68 @@ export function macros_text(values: Nutrients, energy: EnergyUnit): string {
     .join(", ");
 }
 
-function IngredientRows({ ingredients, foods, on_change }: { ingredients: Ingredient[]; foods: FoodsById; on_change: (ingredients: Ingredient[]) => void }) {
-  const set_ingredient = (index: number, changes: Partial<Ingredient>) => on_change(ingredients.map((ingredient, position) => (position === index ? { ...ingredient, ...changes } : ingredient)));
-  if (ingredients.length === 0) return <Empty title="No ingredients yet." />;
-  return (
-    <ul className="plain-list" aria-label="Ingredients">
-      {ingredients.map((ingredient, index) => {
+// The recipe's ingredients as a form table: + opens the food picker first, and the picked food joins at its serving.
+function IngredientTable({ ingredients, data, foods, on_change }: { ingredients: Ingredient[]; data: DietData; foods: FoodsById; on_change: (ingredients: Ingredient[]) => void }) {
+  const [picking, set_picking] = useState(false);
+  const [adding, set_adding] = useState("");
+  const name_of = (ingredient: Ingredient): string => {
+    const food = foods[ingredient.food_id];
+    return food ? food_label(food) : "(deleted food)";
+  };
+  const set_ingredient = (ingredient: Ingredient, changes: Partial<Ingredient>) => on_change(ingredients.map((each) => (each === ingredient ? { ...each, ...changes } : each)));
+  const columns: TableColumn<Ingredient>[] = [
+    { label: "Food", id: "food", cell: name_of },
+    { label: "Amount", id: "amount", width: 150, cell: (ingredient) => <NumberField label={`Amount of ${name_of(ingredient)}`} bare min={0.01} value={ingredient.amount} on_change={(amount) => set_ingredient(ingredient, { amount: amount ?? 1 })} /> },
+    {
+      label: "Unit",
+      id: "unit",
+      width: 160,
+      cell: (ingredient) => {
         const food = foods[ingredient.food_id];
-        const name = food ? food_label(food) : "(deleted food)";
-        return (
-          <li key={index} className="inline-row diet-ingredient">
-            <span className="diet-grow">{name}</span>
-            <NumberField label={`Amount of ${name}`} bare min={0.01} value={ingredient.amount} on_change={(amount) => set_ingredient(index, { amount: amount ?? 1 })} />
-            <FoodUnitSelect label={`Unit of ${name}`} food={food} value={ingredient.unit || food?.serving_unit || ""} on_change={(unit) => set_ingredient(index, { unit })} />
-            <button type="button" className="icon remove" aria-label={`Remove ${name}`} onClick={() => on_change(ingredients.filter((_, position) => position !== index))}>×</button>
-          </li>
-        );
-      })}
-    </ul>
+        return <FoodUnitSelect label={`Unit of ${name_of(ingredient)}`} food={food} value={ingredient.unit || food?.serving_unit || ""} on_change={(unit) => set_ingredient(ingredient, { unit })} />;
+      },
+    },
+  ];
+
+  function add(): void {
+    const food = foods[adding];
+    if (!food) return;
+    on_change([...ingredients, { food_id: food.id, amount: food.serving_size, unit: food.serving_unit }]);
+    set_adding("");
+    set_picking(false);
+  }
+
+  // One box for the table and its picker, so the setting row's width rules reach the table and not the dialog.
+  return (
+    <div>
+      <DataTable
+        form
+        caption="Ingredients"
+        columns={columns}
+        rows={ingredients}
+        row_label={name_of}
+        on_add={() => set_picking(true)}
+        add_label="Add ingredient"
+        on_remove={(ingredient) => on_change(ingredients.filter((each) => each !== ingredient))}
+        on_reorder={(rows) => on_change(rows)}
+      />
+      {picking && (
+        <Dialog title="Add ingredient" on_close={() => set_picking(false)} buttons={<DialogButtons can_save={Boolean(adding)} on_save={add} on_cancel={() => set_picking(false)} />}>
+          <SettingRow label="Food">
+            <CategorizedSelect label="Food" items={data.foods} label_of={food_label} categories={data.categories} value={adding} placeholder="Pick a food…" on_change={set_adding} />
+          </SettingRow>
+        </Dialog>
+      )}
+    </div>
   );
 }
 
 export function RecipeForm({ initial, data, energy, on_done }: { initial: Recipe | null; data: DietData; energy: EnergyUnit; on_done: () => void }) {
   const [recipe, set_recipe] = useState<Recipe>(() => initial ?? normalize_recipe({}));
-  const [adding, set_adding] = useState("");
   const [saving, set_saving] = useState(false);
   const foods = useMemo(() => by_id(data.foods), [data.foods]);
   const per_serving = useMemo(() => recipe_nutrients_per_serving(recipe, foods), [recipe, foods]);
   const change = (changes: Partial<Recipe>) => set_recipe((current) => ({ ...current, ...changes }));
-
-  function add_ingredient(): void {
-    const food = foods[adding];
-    if (!food) return;
-    change({ ingredients: [...recipe.ingredients, { food_id: food.id, amount: food.serving_size, unit: food.serving_unit }] });
-    set_adding("");
-  }
 
   async function save(): Promise<void> {
     set_saving(true);
@@ -78,41 +106,37 @@ export function RecipeForm({ initial, data, energy, on_done }: { initial: Recipe
     <>
       <PageHeading level={2} title={initial ? "Edit recipe" : "Add recipe"} />
       <form
-        className="stack"
+        className="form-sections"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
-        <div className="form-rows">
+        <FormSection heading="Recipe">
           <FormRow label="Name" id="diet-recipe-name">
             <input id="diet-recipe-name" type="text" value={recipe.name} onChange={(event) => change({ name: event.currentTarget.value })} />
           </FormRow>
           <FormRow label="Servings" id="diet-recipe-unit">
-            <div className="inline-row">
+            <div className="joined">
               <NumberField label="Servings" bare min={0.01} value={recipe.servings} on_change={(servings) => change({ servings: servings ?? 1 })} />
               <ComboField id="diet-recipe-unit" label="Serving unit" placeholder="serving, bowl, slice…" value={recipe.serving_unit} options={data.units} on_change={(serving_unit) => change({ serving_unit })} />
             </div>
           </FormRow>
           <FormRow label="Categories" id="diet-recipe-categories">
-            <CategoryEditor categories={data.categories} values={recipe.categories} on_change={(categories) => change({ categories })} />
+            <CategoryEditor id="diet-recipe-categories" categories={data.categories} values={recipe.categories} on_change={(categories) => change({ categories })} />
           </FormRow>
-          <FormRow label="Comment" id="diet-recipe-comment">
-            <textarea id="diet-recipe-comment" rows={4} placeholder="Notes about this recipe" value={recipe.comment} onChange={(event) => change({ comment: event.currentTarget.value })} />
+          <FormRow label="Comment" id="diet-recipe-comment" wide>
+            <textarea id="diet-recipe-comment" rows={3} placeholder="Notes about this recipe" value={recipe.comment} onChange={(event) => change({ comment: event.currentTarget.value })} />
           </FormRow>
-          <FormRow label="Ingredients" id="diet-recipe-ingredient">
-            <div className="stack tight">
-              <IngredientRows ingredients={recipe.ingredients} foods={foods} on_change={(ingredients) => change({ ingredients })} />
-              <div className="inline-row">
-                <CategorizedSelect id="diet-recipe-ingredient" label="Ingredient to add" items={data.foods} label_of={food_label} categories={data.categories} value={adding} placeholder="Add ingredient…" on_change={set_adding} />
-                <button type="button" disabled={!adding} onClick={add_ingredient}>Add ingredient</button>
-              </div>
-            </div>
-          </FormRow>
-        </div>
-        <p className="banner" role="status" aria-label="Per serving">
-          <strong>Per serving:</strong> {macros_text(per_serving, energy)}
-        </p>
+        </FormSection>
+        <FormSection heading="Ingredients">
+          <div className="setting-row list">
+            <IngredientTable ingredients={recipe.ingredients} data={data} foods={foods} on_change={(ingredients) => change({ ingredients })} />
+          </div>
+          <SettingRow label="Per serving">
+            <span role="status" aria-label="Per serving">{macros_text(per_serving, energy)}</span>
+          </SettingRow>
+        </FormSection>
         <FormButtons can_save={Boolean(recipe.name.trim()) && !saving} on_cancel={on_done} />
       </form>
     </>
