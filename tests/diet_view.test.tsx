@@ -248,14 +248,16 @@ describe("diet grocery, categories and units", () => {
     const id = methods.save_food(oats);
     show(["grocery"]);
 
-    fireEvent.change(await screen.findByRole("combobox", { name: "Food" }), { target: { value: id } });
-    expect((screen.getByRole("textbox", { name: "Comment" }) as HTMLInputElement).value).toBe("Big bag");
-    expect((screen.getByRole("combobox", { name: "Brand" }) as HTMLInputElement).value).toBe("Quaker");
-    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add grocery item" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add grocery item" });
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Food" }), { target: { value: id } });
+    expect((within(dialog).getByRole("textbox", { name: "Comment" }) as HTMLInputElement).value).toBe("Big bag");
+    expect((within(dialog).getByRole("combobox", { name: "Brand" }) as HTMLInputElement).value).toBe("Quaker");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Bought Oats" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Oats bought" }));
     fireEvent.click(await screen.findByRole("button", { name: "Clear checked (1)" }));
-    expect(await screen.findByText("Nothing on the list.")).toBeTruthy();
+    expect(await screen.findByText("No grocery items yet")).toBeTruthy();
     expect(methods.get_diet().grocery).toEqual([]);
   });
 
@@ -309,11 +311,11 @@ describe("diet grocery, categories and units", () => {
 
     cleanup();
     show(["grocery"]);
-    const line = (await screen.findByRole("checkbox", { name: "Bought Oats" })).closest("tr")!;
+    const line = (await screen.findByRole("checkbox", { name: "Oats bought" })).closest("tr")!;
     expect(within(line).getByRole("button", { name: "Remove Oats" })).toBeTruthy();
     const grocery = screen.getByRole("table");
     expect(grocery.parentElement!.classList.contains("fit")).toBe(true);
-    expect(within(grocery).getAllByRole("columnheader").at(-1)!.style.width).toBe("100px");
+    expect(within(grocery).getAllByRole("columnheader").at(-1)!.style.width).toBe("92px");
   });
 });
 
