@@ -167,7 +167,7 @@ export function DiaryTab({ data, settings, energy }: { data: DietData; settings:
     };
     return [
       { label: "Food or recipe", id: "label", cell: (entry) => (entry.found ? entry.label : <span className="muted">{entry.label}</span>) },
-      { label: "Amount", id: "amount", cell: (entry) => `${format_amount(entry.amount)} ${entry.unit_label}` },
+      { label: "Amount", class: "number", id: "amount", cell: (entry) => `${format_amount(entry.amount)} ${entry.unit_label}` },
       nutrient(0),
       nutrient(1),
       nutrient(2),

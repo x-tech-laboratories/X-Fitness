@@ -80,9 +80,9 @@ interface PercentRow {
 }
 
 const percent_columns: TableColumn<PercentRow>[] = [
-  { label: "Of max", cell: (row) => `${row.percent}%` },
-  { label: "Weight", cell: (row) => format_weight(row.weight, row.units) },
-  { label: "About reps", cell: (row) => String(row.reps) },
+  { label: "Of max", class: "number", cell: (row) => `${row.percent}%` },
+  { label: "Weight", class: "number", cell: (row) => format_weight(row.weight, row.units) },
+  { label: "About reps", class: "number", cell: (row) => String(row.reps) },
   { label: "Plates a side", cell: (row) => row.plates },
 ];
 
@@ -253,8 +253,8 @@ interface RaceRow {
 
 const race_columns: TableColumn<RaceRow>[] = [
   { label: "Race", cell: (row) => row.label },
-  { label: "Time", cell: (row) => format_rest(Math.round(row.seconds)) },
-  { label: "Pace", cell: (row) => `${format_rest(Math.round(row.seconds / field_to_shown("distance", row.distance, row.units)))} a ${row.units.distance}` },
+  { label: "Time", class: "number", cell: (row) => format_rest(Math.round(row.seconds)) },
+  { label: "Pace", class: "number", cell: (row) => `${format_rest(Math.round(row.seconds / field_to_shown("distance", row.distance, row.units)))} a ${row.units.distance}` },
 ];
 
 function Races({ report, settings, units }: { report: TrainingReport; settings: Settings; units: ShownUnits }) {

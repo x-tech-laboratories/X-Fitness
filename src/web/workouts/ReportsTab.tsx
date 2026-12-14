@@ -187,11 +187,11 @@ export function ReportsTab({ library, units, weekly_target, week_start, today }:
 
   const week_columns: TableColumn<WeekTotals>[] = [
     { label: "Week of", cell: (week) => week.week_start },
-    { label: "Workouts", cell: (week) => <span className={meets_target(week.workouts, weekly_target) ? "tone-good" : undefined}>{`${week.workouts} / ${weekly_target}`}</span> },
-    { label: "Sets", cell: (week) => week.sets },
-    { label: `Volume (${units.lifted})`, cell: (week) => format_number(field_to_shown("weight", week.volume, units)) },
-    { label: "Duration (min)", cell: (week) => format_number(week.duration / 60) },
-    { label: `Distance (${units.distance})`, cell: (week) => format_number(field_to_shown("distance", week.distance, units)) },
+    { label: "Workouts", class: "number", cell: (week) => <span className={meets_target(week.workouts, weekly_target) ? "tone-good" : undefined}>{`${week.workouts} / ${weekly_target}`}</span> },
+    { label: "Sets", class: "number", cell: (week) => week.sets },
+    { label: `Volume (${units.lifted})`, class: "number", cell: (week) => format_number(field_to_shown("weight", week.volume, units)) },
+    { label: "Duration (min)", class: "number", cell: (week) => format_number(week.duration / 60) },
+    { label: `Distance (${units.distance})`, class: "number", cell: (week) => format_number(field_to_shown("distance", week.distance, units)) },
   ];
 
   type Best = { exercise: Exercise; stats: ExerciseStats; trend: TrendPoint[] };
@@ -206,8 +206,8 @@ export function ReportsTab({ library, units, weekly_target, week_start, today }:
         return <Sparkline scale="fit" top={0} color="var(--series-1)" label={`${row.exercise.name}, last ${row.trend.length} sessions`} points={row.trend.map((point): [number, number] => [epoch_of_day(point.date), point[key]])} />;
       },
     },
-    { label: "Sets", cell: (row) => row.stats.sets },
-    { label: `Volume (${units.lifted})`, cell: (row) => (row.stats.total_volume > 0 ? format_number(field_to_shown("weight", row.stats.total_volume, units)) : "—") },
+    { label: "Sets", class: "number", cell: (row) => row.stats.sets },
+    { label: `Volume (${units.lifted})`, class: "number", cell: (row) => (row.stats.total_volume > 0 ? format_number(field_to_shown("weight", row.stats.total_volume, units)) : "—") },
     { label: "Last done", cell: (row) => row.stats.last_done },
     {
       label: "",

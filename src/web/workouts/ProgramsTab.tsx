@@ -190,7 +190,7 @@ function entry_columns(exercises: Map<string, Exercise>, units: ShownUnits): Tab
   return [
     { label: "Exercise", id: "exercise", cell: (entry) => exercises.get(entry.exercise_id)?.name ?? "(deleted exercise)" },
     { label: "Sets", id: "sets", width: entry_column_width, class: "number", cell: (entry) => format_number(entry.sets) },
-    { label: "Targets", id: "targets", width: entry_column_width, cell: targets },
+    { label: "Targets", class: "number", id: "targets", width: entry_column_width, cell: targets },
     { label: "Rest", id: "rest", width: entry_column_width, class: "number", cell: (entry) => (entry.rest > 0 ? format_rest(entry.rest) : "") },
   ];
 }

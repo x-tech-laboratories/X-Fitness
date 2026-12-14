@@ -22,8 +22,8 @@ interface EnergyRow extends WorkoutEnergyRow {
 const energy_columns: TableColumn<EnergyRow>[] = [
   { label: "Date", cell: (row) => row.date },
   { label: "Workout", cell: (row) => row.name },
-  { label: "Time", cell: (row) => format_rest(Math.round(row.seconds)) },
-  { label: "Burned", cell: (row) => (row.calories === null ? "Needs a weight" : format_measure(row.calories, row.energy, 0)) },
+  { label: "Time", class: "number", cell: (row) => format_rest(Math.round(row.seconds)) },
+  { label: "Burned", class: "number", cell: (row) => (row.calories === null ? "Needs a weight" : format_measure(row.calories, row.energy, 0)) },
 ];
 
 const days_shown = 30;
