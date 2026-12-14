@@ -130,9 +130,9 @@ export function RecipeForm({ initial, data, energy, on_done }: { initial: Recipe
           </FormRow>
         </FormSection>
         <FormSection heading="Ingredients">
-          <FormRow label="Ingredients" id="diet-recipe-ingredients" wide>
+          <div className="setting-row list">
             <IngredientTable ingredients={recipe.ingredients} data={data} foods={foods} on_change={(ingredients) => change({ ingredients })} />
-          </FormRow>
+          </div>
           <SettingRow label="Per serving">
             <span role="status" aria-label="Per serving">{macros_text(per_serving, energy)}</span>
           </SettingRow>

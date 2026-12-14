@@ -152,9 +152,9 @@ export function FoodForm({ initial, data, energy, shown, on_done }: FoodFormProp
             </FormRow>
           </FormSection>
           <FormSection heading="Nutrients per serving">
-            <FormRow label="Nutrients" id="diet-food-nutrients" wide>
+            <div className="setting-row list">
               <NutrientTable shown={shown} values={food.nutrients} energy={energy} on_change={(key, value) => set_food((current) => ({ ...current, nutrients: { ...current.nutrients, [key]: value } }))} />
-            </FormRow>
+            </div>
           </FormSection>
           <FormButtons can_save={Boolean(food.name.trim()) && !saving} on_cancel={on_done} />
         </form>
