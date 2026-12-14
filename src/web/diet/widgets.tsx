@@ -88,11 +88,12 @@ export function NutrientTable({ shown, values, energy, on_change }: NutrientFiel
   const rows = useMemo(() => (all ? tree : listed_rows(tree, (info) => shown.includes(info) || values[info.key] > 0)), [all, tree, shown, values]);
   const hidden = nutrients.filter((info) => !info.scale).length - count_nutrients(rows);
   const columns = useMemo((): TableColumn<NutrientRow>[] => [
-    { label: "Nutrient", id: "name", cell: (row) => row.label },
+    { label: "Nutrient", id: "name", card_label: false, cell: (row) => row.label },
     {
       label: "Amount",
       id: "amount",
       width: 150,
+      card_label: false,
       cell: ({ info }) => info && (
         <NumberField
           label={`${info.label} per serving`}
@@ -104,7 +105,7 @@ export function NutrientTable({ shown, values, energy, on_change }: NutrientFiel
         />
       ),
     },
-    { label: "Unit", id: "unit", width: 72, class: "unit-cell", cell: ({ info }) => (info ? shown_unit(info, energy) : "") },
+    { label: "Unit", id: "unit", width: 72, class: "unit-cell", card_label: false, cell: ({ info }) => (info ? shown_unit(info, energy) : "") },
   ], [values, energy, on_change]);
   return (
     <>
