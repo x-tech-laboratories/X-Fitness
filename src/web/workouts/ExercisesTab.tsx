@@ -240,7 +240,7 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
         </>
       ) : (
         <>
-          <DataTable caption="Exercises" columns={columns} rows={library.exercises} row_key={(exercise) => exercise.id} search tools={view_switch} on_add={() => set_editing("new")} add_label="Add exercise" />
+          <DataTable caption="Exercises" columns={columns} rows={library.exercises} row_key={(exercise) => exercise.id} search view_tools={view_switch} on_add={() => set_editing("new")} add_label="Add exercise" />
           {library.exercises.length === 0 && <Empty title="No exercises." hint="Add one by hand or look it up in wger." />}
         </>
       )}
