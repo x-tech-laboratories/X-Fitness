@@ -199,7 +199,7 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
 
   return (
     <>
-      <DataTable caption="Exercises" columns={columns} rows={library.exercises} row_key={(exercise) => exercise.id} search grid={grid} on_add={() => set_editing("new")} add_label="Add exercise" />
+      <DataTable caption="Exercises" columns={columns} rows={library.exercises} row_key={(exercise) => exercise.id} search grid={grid} wrap_class="workouts-exercise-grid" on_add={() => set_editing("new")} add_label="Add exercise" />
       {library.exercises.length === 0 && <Empty title="No exercises." hint="Add one by hand or look it up in wger." />}
       {editing && <ExerciseDialog key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} library={library} on_close={close} />}
     </>
