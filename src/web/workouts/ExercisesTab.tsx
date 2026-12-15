@@ -20,6 +20,7 @@ import type { WgerResult } from "../../shared/workouts/wger.ts";
 import { calls, succeeds, use_data } from "../api.ts";
 import { exercise_entity } from "../../shared/workouts/entities.ts";
 import { category_paths_text, category_tree_paths } from "../categories.tsx";
+import type { TableView } from "@x-tech-laboratories/x-app/web/react/table";
 
 // ── Form ─────────────────────────────────────────────────────────────────────
 
@@ -131,7 +132,7 @@ export function ExerciseDialog({ initial, library, on_close }: { initial: Exerci
 
 // ── Grid ─────────────────────────────────────────────────────────────────────
 
-type Layout = "table" | "grid";
+type Layout = TableView;
 
 function is_layout(value: unknown): value is Layout {
   return value === "table" || value === "grid";
