@@ -208,28 +208,23 @@ describe("diet foods and recipes", () => {
     expect(methods.get_diet().recipes[0]).toMatchObject({ name: "Porridge", servings: 2, ingredients: [{ food_id: id, amount: 100, unit: "g" }] });
   });
 
-  it("filters foods by a category picked from the tree dropdown, clears it, and groups them under their paths", async () => {
+  it("finds foods by their category paths from the table's search, and groups them by category from its Group", async () => {
     const { methods } = start();
     methods.save_food({ ...oats, name: "Chicken", brand: "", categories: ["Protein/Meat"] });
     methods.save_food({ ...oats, name: "Apple", brand: "", categories: [] });
     show(["foods"]);
 
     await screen.findByRole("cell", { name: "Apple" });
-    const filter = screen.getByRole<HTMLSelectElement>("combobox", { name: "Filter by category" });
-    const pick = (name: string) => fireEvent.change(filter, { target: { value: [...filter.options].find((option) => (option.querySelector(".tree-option-name") ?? option).textContent?.trim() === name)!.value } });
     expect([...screen.getByRole("table").querySelectorAll("td .tree-path")].map((path) => path.textContent)).toEqual(["Protein › Meat"]);
-    pick("Meat");
-    expect(screen.queryByRole("cell", { name: "Apple" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search foods" }), { target: { value: "protein" } });
+    await waitFor(() => expect(screen.queryByRole("cell", { name: "Apple" })).toBeNull());
     expect(screen.getByRole("cell", { name: "Chicken" })).toBeTruthy();
 
-    pick("(uncategorized)");
-    expect(screen.getByRole("cell", { name: "Apple" })).toBeTruthy();
-    expect(screen.queryByRole("cell", { name: "Chicken" })).toBeNull();
-
-    pick("All categories");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Group by category" }));
-    const headings = [...screen.getByRole("table").querySelectorAll(".tree-path")].map((path) => path.textContent);
-    expect(headings).toEqual(expect.arrayContaining(["Protein", "Protein › Meat", "(uncategorized)"]));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search foods" }), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Group" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Categories" }));
+    const headings = () => [...screen.getByRole("table").querySelectorAll("tr.group-row")].map((row) => row.textContent);
+    await waitFor(() => expect(headings()).toEqual(["Protein › Meat1", "None1"]));
   });
 
   it("asks before deleting a food", async () => {

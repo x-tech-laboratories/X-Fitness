@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from "react";
 import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
-import { PageHeading, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
 import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
 import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
@@ -18,7 +18,7 @@ import { food_label, food_unit_problems, normalize_food, nutrients, serving_unit
 import type { LookupResult } from "../../shared/diet/lookup.ts";
 import type { DietData } from "../../shared/diet/store.ts";
 import { attempt_value, calls } from "../api.ts";
-import { CategoryFilterSelect, CategoryPaths, category_paths_text, GroupToggle, use_category_view, type ListRow } from "../categories.tsx";
+import { CategoryPaths, category_paths_text } from "../categories.tsx";
 import { format_amount, format_nutrient } from "./format.ts";
 import { NutrientTable, serving_label } from "./widgets.tsx";
 
@@ -132,26 +132,28 @@ export function FoodForm({ initial, data, energy, shown, on_done }: FoodFormProp
 // Fixed widths for the short columns leave the rest of the fitted table to the text, so the actions always stay in view.
 const number_width = 90;
 
-function food_columns(energy: EnergyUnit, categories: PlacedCategory[], on_edit: (food: Food) => void, on_delete: (food: Food) => void): TableColumn<ListRow<Food>>[] {
-  const nutrient = (index: number): TableColumn<ListRow<Food>> => {
+function food_columns(energy: EnergyUnit, categories: PlacedCategory[], on_edit: (food: Food) => void, on_delete: (food: Food) => void): TableColumn<Food>[] {
+  const nutrient = (index: number): TableColumn<Food> => {
     const info = nutrients[index]!;
-    return { label: info.label, id: info.key, class: "number", width: number_width, cell: (row) => format_nutrient(info, row.item.nutrients[info.key], energy), sort: (row) => row.item.nutrients[info.key] };
+    return { label: info.label, id: info.key, class: "number", width: number_width, cell: (food) => format_nutrient(info, food.nutrients[info.key], energy), sort: (food) => food.nutrients[info.key] };
   };
+  const categories_text = (food: Food) => category_paths_text(food.categories, categories);
   return [
-    { label: "Name", id: "name", hideable: false, cell: (row) => row.item.name, sort: (row) => row.item.name.toLowerCase() },
-    { label: "Brand", id: "brand", cell: (row) => row.item.brand, sort: (row) => row.item.brand.toLowerCase() },
-    { label: "Comment", id: "comment", cell: (row) => row.item.comment, sort: (row) => row.item.comment.toLowerCase() },
-    { label: "Categories", id: "categories", cell: (row) => <CategoryPaths ids={row.item.categories} categories={categories} />, sort: (row) => category_paths_text(row.item.categories, categories).toLowerCase() },
-    { label: "Serving", id: "serving", width: number_width, cell: (row) => `${format_amount(row.item.serving_size)} ${row.item.serving_unit}`, sort: (row) => row.item.serving_size },
+    { label: "Name", id: "name", hideable: false, cell: (food) => food.name, sort: (food) => food.name.toLowerCase() },
+    { label: "Brand", id: "brand", cell: (food) => food.brand, sort: (food) => food.brand.toLowerCase() },
+    { label: "Comment", id: "comment", cell: (food) => food.comment, sort: (food) => food.comment.toLowerCase() },
+    // The text names each category by its path, so the table's search, filter and Group by work on categories.
+    { label: "Categories", id: "categories", cell: (food) => <CategoryPaths ids={food.categories} categories={categories} />, text: categories_text, sort: (food) => categories_text(food).toLowerCase() },
+    { label: "Serving", id: "serving", width: number_width, cell: (food) => `${format_amount(food.serving_size)} ${food.serving_unit}`, sort: (food) => food.serving_size },
     nutrient(0),
     nutrient(1),
     nutrient(2),
     nutrient(3),
-    row_actions_column<ListRow<Food>>({
-      name: (row) => food_label(row.item),
-      edit: (row) => on_edit(row.item),
-      history: (row) => <HistoryButton kind="food" item_id={row.item.id} name={food_label(row.item)} />,
-      remove: (row) => on_delete(row.item),
+    row_actions_column<Food>({
+      name: food_label,
+      edit: on_edit,
+      history: (food) => <HistoryButton kind="food" item_id={food.id} name={food_label(food)} />,
+      remove: on_delete,
       width: 150,
       hideable: false,
     }),
@@ -160,7 +162,6 @@ function food_columns(energy: EnergyUnit, categories: PlacedCategory[], on_edit:
 
 export function FoodsTab({ data, energy, shown }: { data: DietData; energy: EnergyUnit; shown: NutrientInfo[] }) {
   const [editing, set_editing] = useState<Food | "new" | null>(null);
-  const view = use_category_view(data.foods, data.categories, "x-fitness-diet-group-foods");
   const [hidden, set_hidden] = use_pref("x-fitness-diet-food-hidden-columns", ["comment"], (value): value is string[] => Array.isArray(value) && value.every((id) => typeof id === "string"));
 
   const columns = useMemo(
@@ -175,27 +176,20 @@ export function FoodsTab({ data, energy, shown }: { data: DietData; energy: Ener
 
   return (
     <div className="stack tight">
-      <Toolbar>
-        <button type="button" className="accent solid" onClick={() => set_editing("new")}>Add food</button>
-        <GroupToggle checked={view.grouped} on_change={view.set_grouped} />
-        <CategoryFilterSelect categories={data.categories} view={view} />
-      </Toolbar>
-      {view.rows.length === 0 ? (
-        <Empty title={view.filter ? "No foods in this category." : "No foods yet."} />
-      ) : (
-        <DataTable
-          caption="Foods"
-          columns={columns}
-          rows={view.rows}
-          groups={view.groups}
-          row_key={(row) => row.key}
-          sorting={view.sorting}
-          on_sort={view.set_sorting}
-          hidden_columns={hidden}
-          on_hidden_columns_change={set_hidden}
-          wrap_class="fit"
-        />
-      )}
+      <DataTable
+        caption="Foods"
+        columns={columns}
+        rows={data.foods}
+        row_key={(food) => food.id}
+        row_label={food_label}
+        search
+        on_add={() => set_editing("new")}
+        add_label="Add food"
+        hidden_columns={hidden}
+        on_hidden_columns_change={set_hidden}
+        wrap_class="fit"
+      />
+      {data.foods.length === 0 && <Empty title="No foods yet." />}
     </div>
   );
 }
