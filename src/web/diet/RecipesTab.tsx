@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from "react";
 import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
-import { PageHeading, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
 import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 import { SpecForm, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
@@ -15,7 +15,7 @@ import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/w
 import { by_id, food_label, food_units, normalize_recipe, nutrients, recipe_nutrients_per_serving, serving_unit, type FoodsById, type Ingredient, type Nutrients, type Recipe } from "../../shared/diet/model.ts";
 import type { DietData } from "../../shared/diet/store.ts";
 import { attempt_value, calls } from "../api.ts";
-import { categorized_groups, CategoryFilterSelect, CategoryPaths, category_paths_text, GroupToggle, use_category_view, type ListRow } from "../categories.tsx";
+import { categorized_groups, CategoryPaths, category_paths_text } from "../categories.tsx";
 import { format_amount, format_nutrient } from "./format.ts";
 import { serving_label } from "./widgets.tsx";
 
@@ -106,24 +106,25 @@ export function RecipeForm({ initial, data, energy, on_done }: { initial: Recipe
 
 export function RecipesTab({ data, energy }: { data: DietData; energy: EnergyUnit }) {
   const [editing, set_editing] = useState<Recipe | "new" | null>(null);
-  const view = use_category_view(data.recipes, data.categories, "x-fitness-diet-group-recipes");
   const foods = useMemo(() => by_id(data.foods), [data.foods]);
 
-  const columns = useMemo((): TableColumn<ListRow<Recipe>>[] => {
+  const columns = useMemo((): TableColumn<Recipe>[] => {
     const per_serving = (recipe: Recipe) => recipe_nutrients_per_serving(recipe, foods);
     const [energy_info, protein_info] = [nutrients[0]!, nutrients[1]!];
+    const categories_text = (recipe: Recipe) => category_paths_text(recipe.categories, data.categories);
     return [
-      { label: "Name", id: "name", cell: (row) => row.item.name, sort: (row) => row.item.name.toLowerCase() },
-      { label: "Comment", id: "comment", cell: (row) => row.item.comment, sort: (row) => row.item.comment.toLowerCase() },
-      { label: "Categories", id: "categories", cell: (row) => <CategoryPaths ids={row.item.categories} categories={data.categories} />, sort: (row) => category_paths_text(row.item.categories, data.categories).toLowerCase() },
-      { label: "Servings", id: "servings", cell: (row) => `${format_amount(row.item.servings)} ${row.item.serving_unit}`, sort: (row) => row.item.servings },
-      { label: "Calories / serving", id: "calories", class: "number", cell: (row) => format_nutrient(energy_info, per_serving(row.item).calories, energy), sort: (row) => per_serving(row.item).calories },
-      { label: "Protein / serving", id: "protein", class: "number", cell: (row) => format_nutrient(protein_info, per_serving(row.item).protein, energy), sort: (row) => per_serving(row.item).protein },
-      row_actions_column<ListRow<Recipe>>({
-        name: (row) => row.item.name,
-        edit: (row) => set_editing(row.item),
-        history: (row) => <HistoryButton kind="recipe" item_id={row.item.id} name={row.item.name} />,
-        remove: (row) => confirm_delete("Delete recipe", `Delete ${row.item.name}? Diary entries that use it will show it as deleted.`, () => attempt_value(() => calls().delete_recipe(row.item.id))),
+      { label: "Name", id: "name", cell: (recipe) => recipe.name, sort: (recipe) => recipe.name.toLowerCase() },
+      { label: "Comment", id: "comment", cell: (recipe) => recipe.comment, sort: (recipe) => recipe.comment.toLowerCase() },
+      // The text names each category by its path, so the table's search, filter and Group by work on categories.
+      { label: "Categories", id: "categories", cell: (recipe) => <CategoryPaths ids={recipe.categories} categories={data.categories} />, text: categories_text, sort: (recipe) => categories_text(recipe).toLowerCase() },
+      { label: "Servings", id: "servings", cell: (recipe) => `${format_amount(recipe.servings)} ${recipe.serving_unit}`, sort: (recipe) => recipe.servings },
+      { label: "Calories / serving", id: "calories", class: "number", cell: (recipe) => format_nutrient(energy_info, per_serving(recipe).calories, energy), sort: (recipe) => per_serving(recipe).calories },
+      { label: "Protein / serving", id: "protein", class: "number", cell: (recipe) => format_nutrient(protein_info, per_serving(recipe).protein, energy), sort: (recipe) => per_serving(recipe).protein },
+      row_actions_column<Recipe>({
+        name: (recipe) => recipe.name,
+        edit: set_editing,
+        history: (recipe) => <HistoryButton kind="recipe" item_id={recipe.id} name={recipe.name} />,
+        remove: (recipe) => confirm_delete("Delete recipe", `Delete ${recipe.name}? Diary entries that use it will show it as deleted.`, () => attempt_value(() => calls().delete_recipe(recipe.id))),
         width: 150,
       }),
     ];
@@ -133,16 +134,8 @@ export function RecipesTab({ data, energy }: { data: DietData; energy: EnergyUni
 
   return (
     <div className="stack tight">
-      <Toolbar>
-        <button type="button" className="accent solid" onClick={() => set_editing("new")}>Add recipe</button>
-        <GroupToggle checked={view.grouped} on_change={view.set_grouped} />
-        <CategoryFilterSelect categories={data.categories} view={view} />
-      </Toolbar>
-      {view.rows.length === 0 ? (
-        <Empty title={view.filter ? "No recipes in this category." : "No recipes yet."} />
-      ) : (
-        <DataTable caption="Recipes" columns={columns} rows={view.rows} groups={view.groups} row_key={(row) => row.key} sorting={view.sorting} on_sort={view.set_sorting} />
-      )}
+      <DataTable caption="Recipes" columns={columns} rows={data.recipes} row_key={(recipe) => recipe.id} row_label={(recipe) => recipe.name} search on_add={() => set_editing("new")} add_label="Add recipe" />
+      {data.recipes.length === 0 && <Empty title="No recipes yet." />}
     </div>
   );
 }
