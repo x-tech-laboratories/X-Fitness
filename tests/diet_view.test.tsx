@@ -208,7 +208,7 @@ describe("diet foods and recipes", () => {
     expect(methods.get_diet().recipes[0]).toMatchObject({ name: "Porridge", servings: 2, ingredients: [{ food_id: id, amount: 100, unit: "g" }] });
   });
 
-  it("finds foods by their category paths from the table's search, and groups them by category from its Group", async () => {
+  it("finds foods by their category paths from the table's search, and groups them by category level from its Group", async () => {
     const { methods } = start();
     methods.save_food({ ...oats, name: "Chicken", brand: "", categories: ["Protein/Meat"] });
     methods.save_food({ ...oats, name: "Apple", brand: "", categories: [] });
@@ -223,8 +223,11 @@ describe("diet foods and recipes", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search foods" }), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Group" }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Categories" }));
-    const headings = () => [...screen.getByRole("table").querySelectorAll("tr.group-row")].map((row) => row.textContent);
-    await waitFor(() => expect(headings()).toEqual(["Protein › Meat1", "None1"]));
+    const headings = () => [...screen.getByRole("table").querySelectorAll("tr.group-row")].map((row) => row.textContent!.replace(/[▾▸]/g, ""));
+    await waitFor(() => expect(headings()).toEqual(["Protein1", "Meat1", "None1"]));
+    fireEvent.click(screen.getByRole("button", { name: "Group: Categories" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Categories: top level" }));
+    await waitFor(() => expect(headings()).toEqual(["Protein1", "None1"]));
   });
 
   it("asks before deleting a food", async () => {
