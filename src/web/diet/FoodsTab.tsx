@@ -18,7 +18,7 @@ import { food_label, food_unit_problems, normalize_food, nutrients, serving_unit
 import type { LookupResult } from "../../shared/diet/lookup.ts";
 import type { DietData } from "../../shared/diet/store.ts";
 import { attempt_value, calls } from "../api.ts";
-import { CategoryPaths, category_paths_text } from "../categories.tsx";
+import { CategoryPaths, category_paths_text, category_tree_paths } from "../categories.tsx";
 import { format_amount, format_nutrient } from "./format.ts";
 import { NutrientTable, serving_label } from "./widgets.tsx";
 
@@ -143,7 +143,7 @@ function food_columns(energy: EnergyUnit, categories: PlacedCategory[], on_edit:
     { label: "Brand", id: "brand", cell: (food) => food.brand, sort: (food) => food.brand.toLowerCase() },
     { label: "Comment", id: "comment", cell: (food) => food.comment, sort: (food) => food.comment.toLowerCase() },
     // The text names each category by its path, so the table's search, filter and Group by work on categories.
-    { label: "Categories", id: "categories", cell: (food) => <CategoryPaths ids={food.categories} categories={categories} />, text: categories_text, sort: (food) => categories_text(food).toLowerCase() },
+    { label: "Categories", id: "categories", cell: (food) => <CategoryPaths ids={food.categories} categories={categories} />, text: categories_text, tree_paths: (food) => category_tree_paths(food.categories, categories), sort: (food) => categories_text(food).toLowerCase() },
     { label: "Serving", id: "serving", width: number_width, cell: (food) => `${format_amount(food.serving_size)} ${food.serving_unit}`, sort: (food) => food.serving_size },
     nutrient(0),
     nutrient(1),

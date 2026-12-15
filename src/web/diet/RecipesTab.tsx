@@ -15,7 +15,7 @@ import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/w
 import { by_id, food_label, food_units, normalize_recipe, nutrients, recipe_nutrients_per_serving, serving_unit, type FoodsById, type Ingredient, type Nutrients, type Recipe } from "../../shared/diet/model.ts";
 import type { DietData } from "../../shared/diet/store.ts";
 import { attempt_value, calls } from "../api.ts";
-import { categorized_groups, CategoryPaths, category_paths_text } from "../categories.tsx";
+import { categorized_groups, CategoryPaths, category_paths_text, category_tree_paths } from "../categories.tsx";
 import { format_amount, format_nutrient } from "./format.ts";
 import { serving_label } from "./widgets.tsx";
 
@@ -116,7 +116,7 @@ export function RecipesTab({ data, energy }: { data: DietData; energy: EnergyUni
       { label: "Name", id: "name", cell: (recipe) => recipe.name, sort: (recipe) => recipe.name.toLowerCase() },
       { label: "Comment", id: "comment", cell: (recipe) => recipe.comment, sort: (recipe) => recipe.comment.toLowerCase() },
       // The text names each category by its path, so the table's search, filter and Group by work on categories.
-      { label: "Categories", id: "categories", cell: (recipe) => <CategoryPaths ids={recipe.categories} categories={data.categories} />, text: categories_text, sort: (recipe) => categories_text(recipe).toLowerCase() },
+      { label: "Categories", id: "categories", cell: (recipe) => <CategoryPaths ids={recipe.categories} categories={data.categories} />, text: categories_text, tree_paths: (recipe) => category_tree_paths(recipe.categories, data.categories), sort: (recipe) => categories_text(recipe).toLowerCase() },
       { label: "Servings", id: "servings", cell: (recipe) => `${format_amount(recipe.servings)} ${recipe.serving_unit}`, sort: (recipe) => recipe.servings },
       { label: "Calories / serving", id: "calories", class: "number", cell: (recipe) => format_nutrient(energy_info, per_serving(recipe).calories, energy), sort: (recipe) => per_serving(recipe).calories },
       { label: "Protein / serving", id: "protein", class: "number", cell: (recipe) => format_nutrient(protein_info, per_serving(recipe).protein, energy), sort: (recipe) => per_serving(recipe).protein },

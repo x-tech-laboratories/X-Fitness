@@ -38,6 +38,11 @@ export function category_paths_text(ids: string[], categories: Category[]): stri
   return ids.map((id) => category_path_text(id, categories)).join(", ");
 }
 
+// Each category's path of names from the top, for a table column's tree_paths, so Group nests its headings by level.
+export function category_tree_paths(ids: string[], categories: Category[]): string[][] {
+  return ids.map((id) => category_path(id, categories));
+}
+
 // ── Picking ──────────────────────────────────────────────────────────────────
 
 // Chips for an item's categories and a field searching the tree for more; text matching none is made a category on save.
