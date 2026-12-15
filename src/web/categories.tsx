@@ -6,16 +6,16 @@
 
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { TreeChipField } from "@x-tech-laboratories/x-app/web/react/chip_field";
-import { Select, TreeSelect } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { PathText } from "@x-tech-laboratories/x-app/web/react/layout";
 import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
-import { DataTable, type RowGroup, type Sorting, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 import { move_for_drop } from "@x-tech-laboratories/x-app/web/tree";
 import { AddNameForm, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
 import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
-import { category_path, category_path_text, category_subtree, is_in_category, shown_separator, uncategorized, type Category, type PlacedCategory } from "../shared/category_tree.ts";
+import { category_path, category_path_text, category_subtree, shown_separator, uncategorized, type Category, type PlacedCategory } from "../shared/category_tree.ts";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 
@@ -96,101 +96,6 @@ export function categorized_groups<Item extends Categorized>(items: Item[], cate
 export function CategorizedSelect<Item extends Categorized>({ label, items, categories, value, placeholder, empty_label, exclude, label_of = name_of, on_change, id }: CategorizedSelectProps<Item>) {
   const groups = useMemo(() => categorized_groups(items, categories, label_of, exclude), [items, categories, exclude, label_of]);
   return <Select id={id} label={label} bare options={[["", groups.length === 0 && empty_label ? empty_label : placeholder]]} groups={groups} value={value} on_change={on_change} />;
-}
-
-// ── Filtering ────────────────────────────────────────────────────────────────
-
-export interface CategoryFilter<Item> {
-  // "" for everything, uncategorized for items without a category, or a category's id.
-  filter: string;
-  set_filter: (filter: string) => void;
-  // The items the filter lets through.
-  filtered: Item[];
-  // How many of all the items sit in a category or below it, and how many have none, for the filter's chips.
-  count_in: (id: string) => number;
-  uncategorized_count: number;
-}
-
-// The category filter of a list of categorised items.
-export function use_category_filter<Item extends { categories: string[] }>(items: Item[], categories: PlacedCategory[]): CategoryFilter<Item> {
-  const [filter, set_filter] = useState("");
-  const filtered = useMemo(() => {
-    if (!filter) return items;
-    if (filter === uncategorized) return items.filter((item) => item.categories.length === 0);
-    return items.filter((item) => is_in_category(item.categories, filter, categories));
-  }, [items, filter, categories]);
-  const count_in = (id: string) => items.filter((item) => is_in_category(item.categories, id, categories)).length;
-  const uncategorized_count = items.filter((item) => item.categories.length === 0).length;
-  return { filter, set_filter, filtered, count_in, uncategorized_count };
-}
-
-// A filter picked from the category tree in a dropdown, "All categories" its blank choice and the uncategorised last.
-export function CategoryFilterSelect({ categories, view }: { categories: PlacedCategory[]; view: CategoryFilter<unknown> }) {
-  const { filter, set_filter, uncategorized_count } = view;
-  const items = useMemo(
-    () => (uncategorized_count > 0 ? [...categories, { id: uncategorized, parent_id: null, name: uncategorized, position: Number.POSITIVE_INFINITY }] : categories),
-    [categories, uncategorized_count],
-  );
-  return <TreeSelect label="Filter by category" items={items} name_of={(category) => category.name} value={filter} blank_label="All categories" on_change={set_filter} />;
-}
-
-// ── Grouping ─────────────────────────────────────────────────────────────────
-
-export function GroupToggle({ checked, on_change }: { checked: boolean; on_change: (checked: boolean) => void }) {
-  return (
-    <label className="check">
-      <input type="checkbox" checked={checked} onChange={(event) => on_change(event.currentTarget.checked)} />
-      Group by category
-    </label>
-  );
-}
-
-// One table row; an item in several categories gets one per group, each with its own key.
-export interface ListRow<Item> {
-  key: string;
-  item: Item;
-}
-
-function group_label(path: string[], count: number): ReactNode {
-  return (
-    <>
-      <PathText names={path} /> <span className="muted">({count})</span>
-    </>
-  );
-}
-
-// A group per category in tree order, headed by its whole path, holding the items carrying it exactly; a parent whose
-// items are all nested still gets its heading, and the uncategorised come last.
-export function category_groups<Item>(items: Item[], categories: PlacedCategory[], categories_of: (item: Item) => string[], id_of: (item: Item) => string): RowGroup<ListRow<Item>>[] {
-  const groups = categories
-    .filter((category) => items.some((item) => is_in_category(categories_of(item), category.id, categories)))
-    .map((category) => {
-      const members = items.filter((item) => categories_of(item).includes(category.id));
-      return { key: category.id, label: group_label(category.path, members.length), rows: members.map((item) => ({ key: `${category.id}\u0000${id_of(item)}`, item })) };
-    });
-  const loose = items.filter((item) => categories_of(item).length === 0);
-  if (loose.length) groups.push({ key: uncategorized, label: group_label([uncategorized], loose.length), rows: loose.map((item) => ({ key: `\u0000${id_of(item)}`, item })) });
-  return groups;
-}
-
-interface CategoryView<Item> extends CategoryFilter<Item> {
-  grouped: boolean;
-  set_grouped: (grouped: boolean) => void;
-  sorting: Sorting;
-  set_sorting: (sorting: Sorting) => void;
-  rows: ListRow<Item>[];
-  groups: RowGroup<ListRow<Item>>[] | undefined;
-}
-
-// The filter, grouping and sorting of a table of categorised items; grouping is remembered in this browser, per list.
-export function use_category_view<Item extends { id: string; categories: string[] }>(items: Item[], categories: PlacedCategory[], grouped_key: string): CategoryView<Item> {
-  const filter = use_category_filter(items, categories);
-  const [grouped, set_grouped] = use_pref(grouped_key, false, (value): value is boolean => typeof value === "boolean");
-  const [sorting, set_sorting] = useState<Sorting>({ key: "name", descending: false });
-  const { filtered } = filter;
-  const groups = useMemo(() => (grouped ? category_groups(filtered, categories, (item) => item.categories, (item) => item.id) : undefined), [grouped, filtered, categories]);
-  const rows = useMemo(() => filtered.map((item) => ({ key: item.id, item })), [filtered]);
-  return { ...filter, grouped, set_grouped, sorting, set_sorting, rows, groups };
 }
 
 // ── Managing ─────────────────────────────────────────────────────────────────
