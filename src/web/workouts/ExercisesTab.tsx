@@ -19,7 +19,7 @@ import type { LibraryExercise, WorkoutLibrary } from "../../shared/workouts/stor
 import type { WgerResult } from "../../shared/workouts/wger.ts";
 import { calls, succeeds, use_data } from "../api.ts";
 import { exercise_entity } from "../../shared/workouts/entities.ts";
-import { category_paths_text } from "../categories.tsx";
+import { category_paths_text, category_tree_paths } from "../categories.tsx";
 
 // ── Form ─────────────────────────────────────────────────────────────────────
 
@@ -171,7 +171,7 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
       after: {
         equipment: [{ kind: "computed", label: "Muscles", text: (exercise) => exercise.muscles.join(", ") }],
         categories: [
-          { kind: "computed", label: "Categories", text: categories_text },
+          { kind: "computed", label: "Categories", text: categories_text, tree_paths: (exercise) => category_tree_paths(exercise.categories, library.categories) },
           { kind: "computed", label: "Last done", text: (exercise) => exercise.last_done ?? "" },
         ],
       },
