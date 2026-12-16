@@ -66,10 +66,12 @@ describe("settings", () => {
     expect(calls.set_setting).not.toHaveBeenCalledWith("mass_unit", expect.anything());
   });
 
-  it("offers sync on a device, pairs it with another device's code, and lets other devices connect on the desktop", async () => {
+  it("offers sync on a device, links it with a device found on the network, and lets other devices connect on the desktop", async () => {
+    const found = { device: "QRSTUVWXYZABCDEF", name: "X-Fitness server", address: "/ip4/192.168.1.5/tcp/23931/p2p/12D3KooWServer" };
     const device = {
       get_sync_status: vi.fn(async () => off),
-      pair_device: vi.fn(async () => ({ ...off, state: "idle" })),
+      list_found_devices: vi.fn(async () => [found]),
+      start_linking: vi.fn(async () => off),
     } as unknown as SyncDeviceClient;
     const listening = {
       get_peer_listening: vi.fn(async () => ({ on: false, port: 23931, addresses: [], error: "" })),
@@ -78,9 +80,9 @@ describe("settings", () => {
     set_page_api({ host: "desktop", calls: fake_calls({}), device, backups: null, peer_listening: listening as never, on_change: () => () => undefined });
     render(<><SettingsView /><Dialogs /></>);
 
-    fireEvent.change(await screen.findByPlaceholderText("x-sync:…"), { target: { value: "x-sync:from-the-server" } });
-    fireEvent.click(screen.getByRole("button", { name: "Pair" }));
-    await waitFor(() => expect(device.pair_device).toHaveBeenCalledWith("x-sync:from-the-server"));
+    fireEvent.click(await screen.findByRole("button", { name: "Link a device" }));
+    fireEvent.click(await screen.findByRole("button", { name: /X-Fitness server/ }));
+    await waitFor(() => expect(device.start_linking).toHaveBeenCalledWith(found.address));
     fireEvent.click(await screen.findByRole("switch", { name: "Let other devices connect" }));
     await waitFor(() => expect(listening.set_peer_listening).toHaveBeenCalledWith(true, 23931));
   });
