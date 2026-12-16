@@ -54,7 +54,7 @@ export const app = define_app({
   data_name: "fitness data",
   database_file: "fitness.db",
   backup_prefix: "fitness",
-  ports: { server: 7730, peer: 3931 },
+  ports: { server: 7730, peer: 23931 },
   server_example: "https://fitness.example.org",
   token_prefix: "xf",
   history_days: default_history_days,

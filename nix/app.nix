@@ -9,6 +9,8 @@
   desktop_comment = "Workouts, diet and body measurements";
   desktop_categories = [ "Utility" "Sports" ];
   port = 7730;
+  # The daemon's libp2p sync port, TCP and UDP, which the module's syncPort defaults to and openFirewall opens.
+  sync_port = 23931;
   database_file = "fitness.db";
   sync_example = "https://fitness.example.org/api/";
   # Opens x-fitness://<page> links, such as a reminder's, in the desktop app.

@@ -72,8 +72,8 @@ describe("settings", () => {
       pair_device: vi.fn(async () => ({ ...off, state: "idle" })),
     } as unknown as SyncDeviceClient;
     const listening = {
-      get_peer_listening: vi.fn(async () => ({ on: false, port: 3931, addresses: [], error: "" })),
-      set_peer_listening: vi.fn(async (on: boolean, port?: number) => ({ on, port: port ?? 3931, addresses: [], error: "" })),
+      get_peer_listening: vi.fn(async () => ({ on: false, port: 23931, addresses: [], error: "" })),
+      set_peer_listening: vi.fn(async (on: boolean, port?: number) => ({ on, port: port ?? 23931, addresses: [], error: "" })),
     };
     set_page_api({ host: "desktop", calls: fake_calls({}), device, backups: null, peer_listening: listening as never, on_change: () => () => undefined });
     render(<><SettingsView /><Dialogs /></>);
@@ -82,7 +82,7 @@ describe("settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pair" }));
     await waitFor(() => expect(device.pair_device).toHaveBeenCalledWith("x-sync:from-the-server"));
     fireEvent.click(await screen.findByRole("switch", { name: "Let other devices connect" }));
-    await waitFor(() => expect(listening.set_peer_listening).toHaveBeenCalledWith(true, 3931));
+    await waitFor(() => expect(listening.set_peer_listening).toHaveBeenCalledWith(true, 23931));
   });
 
   it("shows the server's backups in a browser and takes one by hand", async () => {
