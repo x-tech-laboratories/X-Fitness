@@ -3,7 +3,7 @@
 <a href="https://liberapay.com/BeatLink/donate"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg"></a> <a href="https://ko-fi.com/I4V52ANK6N"><img alt="Support me on Ko-fi" src="https://ko-fi.com/img/githubbutton_sm.svg"></a>
 
 Workouts, diet and body measurements in one app. It runs as a web page served by your own server, as a desktop app and
-as an Android app; every copy of the data works offline and syncs with the other devices it is paired with, the server
+as an Android app; every copy of the data works offline and syncs with the other devices it is linked with, the server
 being one of them, whenever they can reach each other.
 
 - **Workouts:** exercises with pictures, shown as a table or a grid, filled in from wger or by hand, routines, logged sessions with their sets, rest timer, and progress per exercise.
@@ -34,7 +34,7 @@ being one of them, whenever they can reach each other.
 ```sh
 nix-shell nix/shell.nix   # Node 24 and an Electron that runs on NixOS (or nix develop ./nix)
 npm install
-npm run hash-password -- admin dev-data/password.hash  # an admin the dev server reads
+npm run hash-password -- dev-data/password.hash        # the owner's password, asked for
 npm run dev:server        # the server on http://127.0.0.1:7730, with the data in dev-data/
 npm run dev:web           # the page with live reload, reaching that server
 npm run dev               # the desktop app, with its profile in dev-data/desktop
@@ -67,8 +67,9 @@ The server reads a JSON file named by `X_FITNESS_CONFIG`; `config.example.json` 
 | `backups_folder` | where the server's backups are kept                       |
 
 The address and port come from `X_FITNESS_HOST` and `X_FITNESS_PORT` (or `--host` and `--port`), 127.0.0.1:7730 unless
-set. The admins are read from the accounts file `X_FITNESS_PASSWORD_HASH_FILE` names, one `name:hash` line each;
-`npm run hash-password -- <name> <file>` adds one or changes their password. `x-fitness --help` lists every option.
+set. Sync listens on port 23931, TCP and UDP, or `X_FITNESS_PEER_PORT`. The owner's password hash is read from the file
+`X_FITNESS_PASSWORD_HASH_FILE` names, written by `npm run hash-password -- <file>`. `x-fitness --help` lists every
+option.
 
 ## The desktop app in the background
 
@@ -91,23 +92,33 @@ daemon's log is `~/.local/state/x-fitness/daemon.log`.
 
 ## Signing in
 
-A browser signs in with a name and password, the X-App accounts every X-app shares. Unless "Keep me signed in" is
-ticked, the session ends when the browser closes; ticked, it lasts until it is signed out from **Your account**. There
-each user changes their password, turns on a second factor, sees where they are signed in and makes tokens; an admin
-adds users on **Your account**, under Users.
+An install has one owner and no other users. A browser signs in with the owner's password alone, from the file
+`X_FITNESS_PASSWORD_HASH_FILE` names, which `npm run hash-password -- <file>` writes, asking for the password rather
+than taking it on the command line; an older accounts file with several lines signs in with the first. Unless "Keep me
+signed in" is ticked, the session ends when the browser closes; ticked, it lasts until it is signed out from **Your
+account**. There the owner changes the password, turns on a second factor, sees where they are signed in and makes
+tokens.
 
 ## Sync
 
-Devices sync once they are paired, with no account involved. On a device other devices can reach (the server, or a
-desktop with **Let other devices connect** turned on in **Settings → This device → Sync**), choose **Show pairing code**;
-an admin finds the server's under **Settings → Server → Sync** in the browser. Enter the code under **Pair with a device**
-on the other device. The two copies merge, the newest change to each value winning, and the group's devices are introduced
-to each other. After that, changes go both ways within seconds, pass on through any device both reach, and a device that
-is offline catches up once it is back. **Remove** stops a device syncing with the whole group.
+Every copy of the data is a peer of the others: the server, each desktop app and each phone, syncing over
+[js-libp2p](https://libp2p.io) through X-App, with no account involved. Link two of them once: press **Link a device**
+under **Settings → Sync** on either one, pick the other from the devices found on the network (or type its address), and
+check that both show the same code before accepting on both. The two copies merge, the newest change to each value
+winning, and the group's devices are introduced to each other. After that, changes go both ways within seconds, pass on
+through any device both reach, and a device that is offline catches up once it is back. **Remove** stops a device
+syncing with the whole group.
 
-The server lists the address devices reach it at in its config's `sync_address` (the NixOS option `syncAddress`), such as
-`https://fitness.example.org/api/`. Every call between two devices is sealed with their keys, so it may travel over plain
-http on a home network.
+A computer or server syncs on port **23931**, TCP for computers and UDP (WebRTC-Direct) for phones, which a firewall
+must let in; it was 3931 before. `X_FITNESS_PEER_PORT`, the port under **Settings → Sync → Advanced** or the NixOS
+option `syncPort` move it. Old and new versions do not sync with each other, so update every device together. Every
+call between two devices is sealed with their keys and travels Noise-encrypted.
+
+## The desktop app and its daemon
+
+**Daemon settings**, folded at the end of Settings, choose which daemon the window works on: this computer's, or another
+at its https address, signed in once with its owner's password. They also say whether web pages on other devices may
+reach this computer's daemon, always over https. None of it changes sync between devices.
 
 ## Backups
 
@@ -117,12 +128,12 @@ the schedule and lists every backup to restore or delete; backups taken by hand 
 belongs to that device or server and is never synced.
 
 - **Desktop:** in `backups/` beside the database in the profile folder. A restore backs up the current data first, and
-  every paired device is then made to match the restored data.
+  every linked device is then made to match the restored data.
 - **Android:** in a folder you pick once under **Settings → Backups → Backup folder**, such as Documents, where file
   managers and sync apps reach them. Until one is picked there are none, and daily backups wait. A restore backs up the
-  current data first, and every paired device is then made to match the restored data.
-- **Server:** in `backups_folder`. Only an admin sees them. A restore from the page backs up the current data first,
-  and the server carries on with the restored data; every paired device is then made to match it.
+  current data first, and every linked device is then made to match the restored data.
+- **Server:** in `backups_folder`, seen once signed in. A restore from the page backs up the current data first,
+  and the server carries on with the restored data; every linked device is then made to match it.
 
 ## History
 
@@ -170,13 +181,14 @@ inputs.x-fitness.url = "github:x-tech-laboratories/X-Fitness?dir=nix";
 imports = [ x-fitness.nixosModules.default ];
 services.x-fitness = {
   enable = true;
-  adminsFile = "/etc/x-fitness/admins";
+  adminsFile = "/etc/x-fitness/owner";   # the owner's password hash
+  openFirewall = true;   # the web UI's port, and syncPort (23931) on TCP and UDP
 };
 ```
 
 The flake sits in `nix/` and builds everything with X-App's Nix lib. `packages.default` is the server and
-`packages.desktop` the desktop app. `passwordHashFile` still works as the old name of `adminsFile`, and `syncAddress`
-names the address devices reach the server's sync at.
+`packages.desktop` the desktop app. `passwordHashFile` still works as the old name of `adminsFile`, `syncPort` moves the
+sync port, and `syncAddress` names the address devices reach the server's sync at.
 
 ## Layout
 
