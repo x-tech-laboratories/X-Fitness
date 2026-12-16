@@ -67,10 +67,10 @@ async function start(web_folder = "/nonexistent"): Promise<FastifyInstance> {
   server_database = database;
   open_store(database);
   const changes = new EventStream();
-  const accounts = new AccountStore({ database: new DatabaseSync(":memory:"), app_name: "X-Fitness", token_prefix: "xf", declared: new Map([["root", hash_password(password)]]) });
+  const accounts = new AccountStore({ database: new DatabaseSync(":memory:"), app_name: "X-Fitness", token_prefix: "xf", owner_password: { hash: hash_password(password), identity: "root" } });
   const sync = create_sync_peer({ app: "x-fitness", engine: sync_engine, database: () => database, storage: memory_peer_storage(), device_name: "X-Fitness server", addresses: () => ["https://fitness.example.org/api/"], on_remote_change: () => changes.announce_change() });
   app = await build_server(fitness, { database: () => database, accounts, web_folder, sync, changes, backup_methods: fake_backups });
-  token = (await app.inject({ method: "POST", url: "/api/login", payload: { name: "root", password, device: "tests" } })).json().token;
+  token = (await app.inject({ method: "POST", url: "/api/login", payload: { password, device: "tests" } })).json().token;
   return app;
 }
 

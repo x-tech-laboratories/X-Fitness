@@ -77,7 +77,7 @@ beforeAll(async () => {
   server.stdout!.on("data", (chunk: Buffer) => void (output += chunk.toString()));
   server.stderr!.on("data", (chunk: Buffer) => void (output += chunk.toString()));
   await wait_for_server();
-  const reply = await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "root", password, device: "tests" }) });
+  const reply = await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password, device: "tests" }) });
   token = ((await reply.json()) as { token: string }).token;
 }, 30_000);
 

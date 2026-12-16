@@ -3,7 +3,7 @@
 ## On X-App's base app
 
 X-Fitness runs on X-App's base app. `src/shared/store.ts` describes it once with `define_app`: its name, ports (the
-server on 7730, a desktop's sync on 3931, its own MCP endpoint on 3918), files (`fitness.db`, `fitness-*.db` backups),
+server on 7730, every daemon's sync on 23931, its own MCP endpoint on 3918), files (`fitness.db`, `fitness-*.db` backups),
 token prefix `xf`, link scheme `x-fitness`, the settings every part shares, and its features. Every host runs that one
 object:
 
@@ -15,7 +15,7 @@ object:
 
 Each entry point is one call into X-App (`run_server`, `run_daemon`, `run_desktop`, `run_preload`, `render_app`), and
 X-App's README describes what each does: accounts, the calls over HTTP, OpenAPI and MCP, backups, sync, the tray, the
-login entry, Settings → Connections, Sync, Backups, Desktop app and MCP server. What X-Fitness adds to them:
+login entry, Settings → Sync, Daemon settings, Backups, Desktop app and MCP server. What X-Fitness adds to them:
 
 - **The daemon's reminders** (`src/daemon/reminders.ts`), started as the daemon's services.
 - **The tray's rows** (`src/main/tray_menu.ts`): the workout under way with Finish, and the next actions, above X-App's
@@ -111,12 +111,23 @@ older version's `history.keep_days` moves into it once.
 ## Sync
 
 The server and every device run the same store. X-App `sync_engine` stamps every write to a synced table through
-triggers, value by value; the newest write of each value wins. Every copy is an X-App `sync_peer`: once paired through
-a one-time code, it sends each paired device its changes within seconds and takes theirs in the same round trip, holds a
-waiting call open to hear of theirs at once, passes on what it took from the others, and keeps working offline. The server
-answers devices at `/api/sync/peer`, open without signing in since each call is sealed with the two devices' keys, and
-serves its own pairing calls to an admin at `/api/sync/`. A desktop daemon answers on its own port once the user
-lets other devices connect (`sync-listening.json`), and keeps its keys and paired devices in `sync-peers.json`.
+triggers, value by value; the newest write of each value wins. Every copy is an X-App `sync_peer`: two copies link once
+with **Link a device** (X-App `sync_link`), either one asking and both showing the same code made from one-time keys,
+which the user accepts on both. A linked copy then sends each linked device its changes within seconds and takes theirs
+in the same round trip, holds a waiting call open to hear of theirs at once, passes on what it took from the others, and
+keeps working offline. Every call is sealed with the two devices' keys, so sync needs no account.
+
+The calls travel over [js-libp2p](https://libp2p.io) (X-App `peer_node` and `peer_wire`): each daemon, the server's
+included, is a libp2p node whose peer ID comes from `sync-peer-key` beside the database, streams are Noise-encrypted,
+devices find each other by mDNS, and a reachable daemon relays for one that cannot be reached. Daemons listen on TCP and
+phones reach them over WebRTC-Direct on UDP, both on the sync port **23931** (`ports.peer` in `src/shared/store.ts`;
+X-App keeps every app's from 10000 to 32767). `X_FITNESS_PEER_PORT`, Settings or the NixOS module's `syncPort` move it;
+a desktop daemon keeps whether it lets other devices connect in `sync-listening.json` and its linked devices in
+`sync-peers.json`. A phone listens for nothing and dials out. `POST /api/device/get_sync_status` on the daemon's socket
+lists the node's addresses, each ending in `/p2p/` and its peer ID.
+
+An install has one owner, who signs in with a password alone, from the `X_FITNESS_PASSWORD_HASH_FILE` file; there are no
+other users or roles.
 
 ## Units
 
