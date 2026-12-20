@@ -4,7 +4,7 @@
 
 import type { JsonSchema, MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
 
-import { categories, category_parent, category_position, day, id_of, json_file, moment, number, step, text } from "../api_schemas.ts";
+import { categories, category_parent, category_position, day, id_of, moment, number, step, text } from "../api_schemas.ts";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 
@@ -189,5 +189,4 @@ export const workouts_api = {
     ],
   },
   get_exercise_report: { description: "One exercise's statistics, trend and every logged set; null when it does not exist.", params: [{ name: "exercise_id", schema: id_of("exercise") }] },
-  import_liftosaur_workouts: { description: "Merges a Liftosaur JSON backup or history CSV.", params: [{ name: "text", schema: json_file }] },
 } satisfies Record<string, MethodSpec>;
