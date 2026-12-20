@@ -45,7 +45,7 @@ function show(parts: string[]) {
   );
 }
 
-const oats = { name: "Oats", brand: "Quaker", serving_size: 100, serving_unit: "g", comment: "Big bag", nutrients: { calories: 380, protein: 13, carbs: 60, fat: 7 } };
+const oats = { name: "Oats", brand: "Quaker", serving_size: 100, serving_unit: "g", description: "Big bag", nutrients: { calories: 380, protein: 13, carbs: 60, fat: 7 } };
 
 function type_number(field: HTMLElement, value: string): void {
   fireEvent.change(field, { target: { value } });
@@ -241,7 +241,7 @@ describe("diet foods and recipes", () => {
 });
 
 describe("diet grocery, categories and units", () => {
-  it("adds a grocery line with the food's comment when Settings asks, and clears it once bought", async () => {
+  it("adds a grocery line with the food's description when Settings asks, and clears it once bought", async () => {
     const { methods } = start({ "diet.prefill_grocery_comment": true });
     const id = methods.save_food(oats);
     show(["grocery"]);
@@ -295,7 +295,7 @@ describe("diet grocery, categories and units", () => {
 
   it("fits the food and grocery tables to the page with each row's actions in their own fixed column", async () => {
     const { methods } = start();
-    const id = methods.save_food({ ...oats, comment: "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345678/nutrients" });
+    const id = methods.save_food({ ...oats, description: "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345678/nutrients" });
     methods.add_grocery_item({ food_id: id, amount: 1 });
 
     show(["foods"]);

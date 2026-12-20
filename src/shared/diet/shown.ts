@@ -14,6 +14,6 @@ export const diet_shown = shown_specs({ ...diet_setting_defaults, "diet.usda_api
   "diet.prefill_grocery_comment": shown(
     "Prefill grocery comments from the food",
     { kind: "switch" },
-    "A new grocery line's comment starts as the food's own comment; the line's copy can be edited without touching the food.",
+    "A new grocery line's comment starts as the food's description; the line's copy can be edited without touching the food.",
   ),
 });

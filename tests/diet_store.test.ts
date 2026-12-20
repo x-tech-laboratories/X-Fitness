@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 
+import { migrations as diet_migrations } from "../src/shared/diet/migrations/index.ts";
 import { migrate } from "@x-tech-laboratories/x-app/sql";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -273,7 +274,7 @@ describe("diet store", () => {
 
   it("turns the category paths of an older database into a tree keyed by those paths", () => {
     const database = new DatabaseSync(":memory:");
-    for (const feature of features) migrate(database, feature.id === "diet" ? feature.migrations.slice(0, -1) : feature.migrations, { owner: feature.id });
+    for (const feature of features) migrate(database, feature.id === "diet" ? feature.migrations.slice(0, diet_migrations.findIndex((step) => step.name.endsWith("_category_tree"))) : feature.migrations, { owner: feature.id });
     database.prepare("INSERT INTO diet_categories (name) VALUES (?), (?)").run("Snack", "Protein/Meat");
     database.prepare("INSERT INTO diet_foods (id, name, categories) VALUES (?, ?, ?)").run("chicken", "Chicken", JSON.stringify(["Protein/Meat/Poultry", "Carbs"]));
     open_store(database);
@@ -310,8 +311,8 @@ describe("diet store", () => {
 
   it("keeps one grocery line per food, prefilled from the food, and clears the bought ones", () => {
     const { methods } = open_methods();
-    const id = methods.save_food({ ...oats, comment: "Big bag" });
-    const other = methods.save_food({ ...oats, name: "Rice", brand: "", comment: "Basmati" });
+    const id = methods.save_food({ ...oats, description: "Big bag" });
+    const other = methods.save_food({ ...oats, name: "Rice", brand: "", description: "Basmati" });
     methods.add_grocery_item({ food_id: id, amount: 2 });
     expect(methods.get_diet().grocery[0]).toMatchObject({ brand: "Quaker", unit: "g", comment: "", done: false });
     expect(() => methods.add_grocery_item({ food_id: id, amount: 1 })).toThrow("Oats (Quaker) is already on the list.");

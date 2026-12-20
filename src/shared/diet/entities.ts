@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { define_entity } from "@x-tech-laboratories/x-app/entity";
+import { define_entity, item_text_fields } from "@x-tech-laboratories/x-app/entity";
 
 import { nutrient_keys, nutrients, type NutrientKey } from "./model.ts";
 
@@ -40,7 +40,9 @@ export const food_entity = define_entity({
   fields: {
     name: { type: "text", required: true, title: true, hint: "The food's name, such as Rolled oats." },
     brand: { type: "text", hint: "Who makes it, or empty." },
-    comment: { type: "text", hint: "A note on the food." },
+    description: item_text_fields("food").description,
+    // Notes kept in the column a food's comment had, so no data moves.
+    notes: { ...item_text_fields("food").notes, column: "comment" },
     serving_size: { type: "number", default: 100, hint: "How much one serving is, in its serving unit." },
     serving_unit: { type: "text", default: "g", hint: "The unit a serving is measured in, such as g." },
     portions: { type: "json", hint: "Other portions it is measured in, as a JSON list." },
@@ -61,7 +63,8 @@ export const recipe_entity = define_entity({
   table: "diet_recipes",
   fields: {
     name: { type: "text", required: true, title: true, hint: "The recipe's name, such as Overnight oats." },
-    comment: { type: "text", hint: "A note on the recipe." },
+    description: item_text_fields("recipe").description,
+    notes: { ...item_text_fields("recipe").notes, column: "comment" },
     servings: { type: "number", default: 1, hint: "How many servings it makes." },
     serving_unit: { type: "text", default: "serving", hint: "What one serving is called." },
     categories: { type: "json", hint: "Its categories, as a JSON list of ids." },

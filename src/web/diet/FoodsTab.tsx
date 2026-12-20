@@ -64,7 +64,7 @@ function food_spec(data: DietData, energy: EnergyUnit, shown: NutrientInfo[]): F
           { kind: "text", key: "name", label: "Name" },
           { kind: "text", key: "brand", label: "Brand", placeholder: "Optional", suggestions: data.brands },
           { kind: "tags", key: "categories", label: "Categories", placeholder: "Add a category…", items: data.categories, can_create: true },
-          { kind: "notes", key: "comment", label: "Comment", placeholder: "Notes about this food" },
+          { kind: "text", key: "description", label: "Description", placeholder: "One line" },
         ],
       },
       {
@@ -110,6 +110,7 @@ function food_spec(data: DietData, energy: EnergyUnit, shown: NutrientInfo[]): F
           },
         ],
       },
+      { heading: "Notes", fields: [{ kind: "notes", key: "notes", label: "Notes", rich: true, alone: true }] },
     ],
   };
 }
@@ -141,7 +142,7 @@ function food_columns(energy: EnergyUnit, categories: PlacedCategory[], on_edit:
   return [
     { label: "Name", id: "name", hideable: false, cell: (food) => food.name, sort: (food) => food.name.toLowerCase() },
     { label: "Brand", id: "brand", cell: (food) => food.brand, sort: (food) => food.brand.toLowerCase() },
-    { label: "Comment", id: "comment", cell: (food) => food.comment, sort: (food) => food.comment.toLowerCase() },
+    { label: "Description", id: "description", cell: (food) => food.description, sort: (food) => food.description.toLowerCase() },
     // The text names each category by its path, so the table's search, filter and Group by work on categories.
     { label: "Categories", id: "categories", cell: (food) => <CategoryPaths ids={food.categories} categories={categories} />, text: categories_text, tree_paths: (food) => category_tree_paths(food.categories, categories), sort: (food) => categories_text(food).toLowerCase() },
     { label: "Serving", id: "serving", width: number_width, cell: (food) => `${format_amount(food.serving_size)} ${food.serving_unit}`, sort: (food) => food.serving_size },
@@ -162,7 +163,7 @@ function food_columns(energy: EnergyUnit, categories: PlacedCategory[], on_edit:
 
 export function FoodsTab({ data, energy, shown }: { data: DietData; energy: EnergyUnit; shown: NutrientInfo[] }) {
   const [editing, set_editing] = useState<Food | "new" | null>(null);
-  const [hidden, set_hidden] = use_pref("x-fitness-diet-food-hidden-columns", ["comment"], (value): value is string[] => Array.isArray(value) && value.every((id) => typeof id === "string"));
+  const [hidden, set_hidden] = use_pref("x-fitness-diet-food-hidden-columns", [], (value): value is string[] => Array.isArray(value) && value.every((id) => typeof id === "string"));
 
   const columns = useMemo(
     () =>

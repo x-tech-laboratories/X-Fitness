@@ -112,5 +112,12 @@ export const migrations: DrizzleMigration[] = [
       "DROP TABLE `diet_categories`;",
       "ALTER TABLE `__new_diet_categories` RENAME TO `diet_categories`;"
     ]
+  },
+  {
+    "name": "20261220154949_moaning_swordsman",
+    "statements": [
+      "ALTER TABLE `diet_foods` ADD `description` text DEFAULT '' NOT NULL;",
+      "ALTER TABLE `diet_recipes` ADD `description` text DEFAULT '' NOT NULL;"
+    ]
   }
 ];

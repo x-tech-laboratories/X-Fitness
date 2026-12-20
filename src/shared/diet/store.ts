@@ -110,7 +110,8 @@ function write_food(database: SqlDatabase, food: Food): void {
     id: food.id,
     name: food.name,
     brand: food.brand,
-    comment: food.comment,
+    description: food.description,
+    notes: food.notes,
     serving_size: food.serving_size,
     serving_unit: food.serving_unit,
     portions: JSON.stringify(food.portions),
@@ -123,7 +124,7 @@ function write_food(database: SqlDatabase, food: Food): void {
 // The ingredients are replaced whole, since their order and number are part of the recipe.
 function write_recipe(database: SqlDatabase, recipe: Recipe): void {
   const db = drizzle_of(database);
-  const changes = { name: recipe.name, comment: recipe.comment, servings: recipe.servings, serving_unit: recipe.serving_unit, categories: JSON.stringify(recipe.categories) };
+  const changes = { name: recipe.name, description: recipe.description, notes: recipe.notes, servings: recipe.servings, serving_unit: recipe.serving_unit, categories: JSON.stringify(recipe.categories) };
   db.insert(diet_recipes).values({ id: recipe.id, ...changes }).onConflictDoUpdate({ target: diet_recipes.id, set: changes }).run();
   db.delete(diet_ingredients).where(eq(diet_ingredients.recipe_id, recipe.id)).run();
   recipe.ingredients.forEach((ingredient, position) =>
@@ -248,7 +249,8 @@ export interface FoodInput {
   id?: string;
   name: string;
   brand?: string;
-  comment?: string;
+  description?: string;
+  notes?: string;
   serving_size: number;
   serving_unit: string;
   portions?: Food["portions"];
@@ -259,7 +261,8 @@ export interface FoodInput {
 export interface RecipeInput {
   id?: string;
   name: string;
-  comment?: string;
+  description?: string;
+  notes?: string;
   servings: number;
   serving_unit: string;
   categories?: string[];
@@ -493,7 +496,7 @@ export const diet_feature = define_feature({
 
     // ── Grocery ──
 
-    // The unit and brand start from the food's own, and the comment too when Settings asks for it.
+    // The unit and brand start from the food's own, and the comment from its description when Settings asks for it.
     add_grocery_item: (database: SqlDatabase, input: GroceryInput): string => {
       const db = drizzle_of(database);
       const row = db.select().from(diet_foods).where(eq(diet_foods.id, input.food_id)).get();
@@ -507,7 +510,7 @@ export const diet_feature = define_feature({
         brand: input.brand !== undefined ? input.brand.trim() : food.brand,
         amount: positive(input.amount, "The amount"),
         unit: (input.unit ?? "").trim() || food.serving_unit,
-        comment: input.comment !== undefined ? input.comment : prefill ? food.comment : "",
+        comment: input.comment !== undefined ? input.comment : prefill ? food.description : "",
         done: false,
       };
       insert_grocery(database, item, new Date().toISOString());

@@ -35,7 +35,7 @@ function use_views(data: DietData, foods: Record<string, Food>, prefill_comment:
         groups: (line: GroceryItem) => categorized_groups(data.foods, data.categories, food_label, line.id ? undefined : on_list),
         hidden: (line: GroceryItem) => line.id !== "",
         // Picking a food offers its own unit, brand and, when Settings asks, comment; the line keeps its own copy.
-        on_pick: (_line: GroceryItem, id: string) => ({ unit: foods[id]?.serving_unit ?? "", brand: foods[id]?.brand ?? "", ...(prefill_comment ? { comment: foods[id]?.comment ?? "" } : {}) }),
+        on_pick: (_line: GroceryItem, id: string) => ({ unit: foods[id]?.serving_unit ?? "", brand: foods[id]?.brand ?? "", ...(prefill_comment ? { comment: foods[id]?.description ?? "" } : {}) }),
       },
       amount: { min: 0.01 },
       unit: { suggestions: (line: GroceryItem) => units_for(foods[line.food_id], data.units) },
