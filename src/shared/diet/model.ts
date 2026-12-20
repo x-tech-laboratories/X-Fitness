@@ -285,7 +285,8 @@ export interface Food {
   id: string;
   name: string;
   brand: string;
-  comment: string;
+  description: string;
+  notes: string;
   serving_size: number;
   serving_unit: string;
   portions: Portion[];
@@ -304,7 +305,8 @@ export interface Ingredient {
 export interface Recipe {
   id: string;
   name: string;
-  comment: string;
+  description: string;
+  notes: string;
   servings: number;
   // What one serving is: a bowl, a slice.
   serving_unit: string;
@@ -372,7 +374,9 @@ export function normalize_food(raw: unknown): Food {
     id: text(food.id),
     name: text(food.name),
     brand: text(food.brand),
-    comment: text(food.comment),
+    description: text(food.description),
+    // An older export's comment is its notes.
+    notes: text(food.notes ?? food.comment),
     serving_size: Number.isFinite(size) && size > 0 ? size : 100,
     serving_unit: text(food.serving_unit) || "g",
     portions: normalize_portions(food.portions),
@@ -387,7 +391,9 @@ export function normalize_recipe(raw: unknown): Recipe {
   return {
     id: text(recipe.id),
     name: text(recipe.name),
-    comment: text(recipe.comment),
+    description: text(recipe.description),
+    // An older export's comment is its notes.
+    notes: text(recipe.notes ?? recipe.comment),
     servings: positive(recipe.servings, 1),
     serving_unit: text(recipe.serving_unit) || serving_unit,
     categories: normalize_category_refs(recipe.categories),

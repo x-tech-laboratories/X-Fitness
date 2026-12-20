@@ -57,7 +57,7 @@ function recipe_spec(data: DietData, foods: FoodsById, energy: EnergyUnit): Form
             ],
           },
           { kind: "tags", key: "categories", label: "Categories", placeholder: "Add a category…", items: data.categories, can_create: true },
-          { kind: "notes", key: "comment", label: "Comment", placeholder: "Notes about this recipe" },
+          { kind: "text", key: "description", label: "Description", placeholder: "One line" },
         ],
       },
       {
@@ -84,6 +84,7 @@ function recipe_spec(data: DietData, foods: FoodsById, energy: EnergyUnit): Form
           { kind: "computed", label: "Per serving", text: (recipe) => macros_text(recipe_nutrients_per_serving(recipe, foods), energy) },
         ],
       },
+      { heading: "Notes", fields: [{ kind: "notes", key: "notes", label: "Notes", rich: true, alone: true }] },
     ],
   };
 }
@@ -114,7 +115,7 @@ export function RecipesTab({ data, energy }: { data: DietData; energy: EnergyUni
     const categories_text = (recipe: Recipe) => category_paths_text(recipe.categories, data.categories);
     return [
       { label: "Name", id: "name", cell: (recipe) => recipe.name, sort: (recipe) => recipe.name.toLowerCase() },
-      { label: "Comment", id: "comment", cell: (recipe) => recipe.comment, sort: (recipe) => recipe.comment.toLowerCase() },
+      { label: "Description", id: "description", cell: (recipe) => recipe.description, sort: (recipe) => recipe.description.toLowerCase() },
       // The text names each category by its path, so the table's search, filter and Group by work on categories.
       { label: "Categories", id: "categories", cell: (recipe) => <CategoryPaths ids={recipe.categories} categories={data.categories} />, text: categories_text, tree_paths: (recipe) => category_tree_paths(recipe.categories, data.categories), sort: (recipe) => categories_text(recipe).toLowerCase() },
       { label: "Servings", id: "servings", cell: (recipe) => `${format_amount(recipe.servings)} ${recipe.serving_unit}`, sort: (recipe) => recipe.servings },
