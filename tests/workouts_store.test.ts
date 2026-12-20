@@ -332,9 +332,9 @@ describe("importing from Liftosaur", () => {
     "2026-08-02T09:00:00.000Z,5/3/1,Squat Day,Push Up,0,10,12,,,,,,Chest,,",
   ].join("\n");
 
-  it("reads the JSON backup's performed sets in kg, titling built-in exercises from their ids", () => {
+  it("reads the JSON backup's performed sets in kg, titling built-in exercises from their ids, and adds nothing the second time", async () => {
     const { store } = open_methods();
-    expect(store.import_liftosaur_workouts(backup)).toEqual({ exercises: 3, workouts: 1, sets: 4, warmup_sets: 2, incomplete_sets: 1 });
+    expect(await store.import_catalogue("workouts", "liftosaur", { name: "liftosaur.json", text: backup })).toMatchObject({ added: 3 + 1 + 3 + 4, updated: 0 });
     const library = store.get_workout_library();
     expect(library.exercises.map((exercise) => [exercise.name, exercise.measurement, exercise.equipment])).toEqual([
       ["Bench Press, Barbell", "weight", "Barbell"],
@@ -352,13 +352,13 @@ describe("importing from Liftosaur", () => {
     ]);
     expect(bench[1]!.weight).toBe(60);
     expect(workout!.entries[2]!.notes).toBe("deep");
-    expect(store.import_liftosaur_workouts(backup).workouts).toBe(1);
+    expect(await store.import_catalogue("workouts", "liftosaur", { name: "liftosaur.json", text: backup })).toMatchObject({ added: 0, updated: 0 });
     expect(store.list_workouts("2026-08-01")).toHaveLength(1);
   });
 
-  it("reads the history CSV, quoted fields and all, leaving warmups and unperformed sets out", () => {
+  it("reads the history CSV, quoted fields and all, leaving warmups and unperformed sets out", async () => {
     const { store } = open_methods();
-    expect(store.import_liftosaur_workouts(csv)).toEqual({ exercises: 2, workouts: 1, sets: 2, warmup_sets: 1, incomplete_sets: 1 });
+    expect(await store.import_catalogue("workouts", "liftosaur", { name: "history.csv", text: csv })).toMatchObject({ added: 2 + 1 + 2 + 2 });
     const library = store.get_workout_library();
     expect(library.exercises.map((exercise) => [exercise.name, exercise.measurement, exercise.equipment, exercise.muscles])).toEqual([
       ["Push Up", "bodyweight", "", ["Chest"]],
@@ -371,12 +371,20 @@ describe("importing from Liftosaur", () => {
     expect(workout!.entries[0]!.sets[0]!.rpe).toBe(9);
   });
 
-  it("says what is wrong with a file that is neither export", () => {
+  it("uses an exercise already kept under the same name", async () => {
     const { store } = open_methods();
-    expect(() => store.import_liftosaur_workouts("  ")).toThrow("empty");
-    expect(() => store.import_liftosaur_workouts("{ nope")).toThrow("isn't valid JSON");
-    expect(() => store.import_liftosaur_workouts('{"a":1}')).toThrow("no history");
-    expect(() => store.import_liftosaur_workouts("a,b\n1,2")).toThrow("Liftosaur history export");
+    const kept = store.save_exercise({ name: "push up", measurement: "bodyweight" });
+    await store.import_catalogue("workouts", "liftosaur", { name: "history.csv", text: csv });
+    expect(store.get_workout_library().exercises.filter((exercise) => exercise.name.toLowerCase() === "push up").map((exercise) => exercise.id)).toEqual([kept]);
+    expect(store.list_workouts("2026-08-02")[0]!.entries.map((entry) => entry.exercise_id)).toContain(kept);
+  });
+
+  it("says what is wrong with a file that is neither export", async () => {
+    const { store } = open_methods();
+    await expect(store.get_import_preview("workouts", "liftosaur", "  ")).rejects.toThrow("empty");
+    await expect(store.get_import_preview("workouts", "liftosaur", "{ nope")).rejects.toThrow("isn't valid JSON");
+    await expect(store.get_import_preview("workouts", "liftosaur", '{"a":1}')).rejects.toThrow("no history");
+    await expect(store.get_import_preview("workouts", "liftosaur", "a,b\n1,2")).rejects.toThrow("Liftosaur history export");
   });
 });
 

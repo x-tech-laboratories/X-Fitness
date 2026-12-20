@@ -3,19 +3,16 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
-import { FileButton } from "@x-tech-laboratories/x-app/web/react/controls";
 import type { SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
-import { PageHeading, SettingRow, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
+import { PageHeading, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
 import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
-import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 import type { AppSubpage, PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
 
 import { workout_setting_defaults } from "../../shared/workouts/settings.ts";
 import { workouts_shown } from "../../shared/workouts/shown.ts";
 import type { WorkoutLibrary } from "../../shared/workouts/store.ts";
-import { calls, use_data, use_settings } from "../api.ts";
+import { use_data, use_settings } from "../api.ts";
 import { shown_units } from "../units.ts";
 import { CategoriesTab } from "./CategoriesTab.tsx";
 import { ExercisesTab } from "./ExercisesTab.tsx";
@@ -80,26 +77,6 @@ function tab_view(tab: TabId, data: WorkoutLibrary, values: Record<string, unkno
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
-function WorkoutData() {
-  async function import_liftosaur(text: string): Promise<void> {
-    try {
-      const summary = await calls().import_liftosaur_workouts(text);
-      toast(
-        `Imported ${summary.workouts} workout(s), ${summary.sets} set(s) and ${summary.exercises} exercise(s) from Liftosaur (skipped ${summary.warmup_sets} warmup and ${summary.incomplete_sets} unperformed set(s)).`,
-        { tone: "good" },
-      );
-    } catch (error) {
-      toast(`Could not import: ${describe_error(error)}`, { tone: "bad" });
-    }
-  }
-
-  return (
-    <SettingRow label="Import from Liftosaur" hint="The JSON backup or the history CSV; warmups and sets never performed are left out, and every weight is converted.">
-      <FileButton label="Import Liftosaur…" picker_label="Liftosaur export file" accept="application/json,.json,text/csv,.csv" on_text={(text) => void import_liftosaur(text)} />
-    </SettingRow>
-  );
-}
-
 export function workouts_settings({ settings, set_setting }: PageSettingsProps): SettingsSection[] {
   return [
     {
@@ -123,12 +100,6 @@ export function workouts_settings({ settings, set_setting }: PageSettingsProps):
       heading: "Training calculators",
       hint: "The bar and plates, the lifts and run read on Training, and the energy each kind of exercise burns.",
       content: <TrainingSettings settings={settings} set_setting={set_setting} />,
-    },
-    {
-      id: "workouts-data",
-      heading: "Workout data",
-      hint: "Bring workouts in from elsewhere.",
-      content: <WorkoutData />,
     },
   ];
 }

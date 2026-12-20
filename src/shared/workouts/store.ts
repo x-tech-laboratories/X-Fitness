@@ -9,10 +9,9 @@ import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql
 import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
 import { new_id } from "../ids.ts";
-import { add_category, delete_category, import_category_paths, move_category, read_categories, rename_category, save_category_refs, type Retag } from "../category_store.ts";
+import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "../category_store.ts";
 import { is_in_category, known_category_ids, normalize_category_refs, placed_categories, type Category, type PlacedCategory } from "../category_tree.ts";
 import { workouts_api } from "./api.ts";
-import { read_liftosaur_export, type LiftosaurSummary } from "./liftosaur.ts";
 import { migrations } from "./migrations/index.ts";
 import {
   is_measurement,
@@ -33,7 +32,6 @@ import {
   type Target,
   type Workout,
   type WorkoutEntry,
-  type WorkoutsDocument,
 } from "./model.ts";
 import { evaluate_progression, type Outcome } from "./progression.ts";
 import { category_sets, daily_activity, exercise_history, exercise_stats, exercise_trend, leaderboard, leaderboards, weekly_totals, type CategorySets, type DayActivity, type ExerciseStats, type HistoryRecord, type TrendPoint, type WeekTotals } from "./reports.ts";
@@ -439,35 +437,6 @@ export interface ExerciseReport {
   history: HistoryRecord[];
 }
 
-// ── Merging ──────────────────────────────────────────────────────────────────
-
-// Adds by id: exercises are added or updated, a program present gains the sessions it lacks, and a workout present is skipped.
-function merge_document(database: SqlDatabase, document: WorkoutsDocument): void {
-  in_transaction(database, () => {
-    import_category_paths(database, workout_categories, document.categories);
-    for (const exercise of document.exercises) {
-      write_exercise(database, { ...exercise, categories: save_category_refs(database, workout_categories, exercise.categories) });
-    }
-    for (const program of document.programs) {
-      if (!has_row(database, programs, eq(programs.id, program.id))) {
-        drizzle_of(database).insert(programs).values({ id: program.id, name: program.name, notes: program.notes }).run();
-      }
-      for (const session of program.sessions) {
-        if (has_row(database, program_sessions, eq(program_sessions.id, session.id))) continue;
-        insert_session(database, program.id, { ...session, categories: save_category_refs(database, workout_categories, session.categories) });
-        session.entries.forEach((entry, position) =>
-          write_session_entry(database, session.id, position, has_row(database, session_exercises, eq(session_exercises.id, entry.id)) ? { ...entry, id: new_id() } : entry),
-        );
-      }
-    }
-    for (const workout of document.workouts) {
-      if (has_row(database, workouts, eq(workouts.id, workout.id))) continue;
-      // Nothing points at an entry or a set, so they get fresh ids that cannot clash.
-      insert_workout(database, { ...workout, entries: workout.entries.map((entry) => ({ ...entry, id: new_id(), sets: entry.sets.map((set) => ({ ...set, id: new_id() })) })) });
-    }
-  });
-}
-
 // ── Store ────────────────────────────────────────────────────────────────────
 
 export const workouts_feature = define_feature({
@@ -804,11 +773,6 @@ export const workouts_feature = define_feature({
     // ── Import ──
 
     // Liftosaur's JSON backup or history CSV, every weight converted from its own unit.
-    import_liftosaur_workouts: (database: SqlDatabase, text: string): LiftosaurSummary => {
-      const { document, summary } = read_liftosaur_export(text);
-      merge_document(database, document);
-      return summary;
-    },
   },
   api: { ...exercise_entity.api, ...workouts_api },
   settings: settings_of(workout_setting_defaults),

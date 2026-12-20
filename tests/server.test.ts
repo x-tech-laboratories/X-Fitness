@@ -138,7 +138,8 @@ describe("server", () => {
     const document = (await signed({ method: "GET", url: "/api/openapi.json" })).json() as { paths: Record<string, { post: { operationId: string; tags: string[] } }> };
     expect(document.paths["/api/call/get_diary_day"]!.post).toMatchObject({ operationId: "get_diary_day", tags: ["read"] });
     expect(document.paths["/api/call/add_diary_entry"]!.post.tags).toEqual(["change"]);
-    expect(Object.keys(document.paths)).toHaveLength(method_names.length);
+    // The plugin_installs table every app has since X-App 0.221.5 adds its four calls.
+    expect(Object.keys(document.paths)).toHaveLength(method_names.length + 4);
   });
 
   it("serves every call through MCP's search tools, keeping other services' keys out of what it reads", async () => {
@@ -148,7 +149,7 @@ describe("server", () => {
     const searched = await mcp("tools/call", { name: "search_tools", arguments: {} });
     const tools = (JSON.parse((searched.content as { text: string }[])[0]!.text) as { tools: { name: string; reads_only: boolean }[] }).tools;
     // X-App serves its own backup calls next to the app's.
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, "create_backup", "get_backup_schedule", "list_backups"].sort());
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, "create_backup", "get_backup_schedule", "list_backups", "list_added_plugins"].sort());
     expect(tools.find((tool) => tool.name === "list_workouts")!.reads_only).toBe(true);
     expect(tools.find((tool) => tool.name === "start_workout")!.reads_only).toBe(false);
 
