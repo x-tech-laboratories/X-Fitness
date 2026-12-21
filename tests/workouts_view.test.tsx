@@ -193,6 +193,44 @@ describe("workouts plans and library", () => {
     await waitFor(() => expect(store.list_workouts(today()).map((workout) => workout.name)).toEqual(["Strength - Day A"]));
   });
 
+  it("shows warm-up sets, toggles warm-up status, adds warm-ups, and logs added weight on bodyweight exercises", async () => {
+    const store = open_page();
+    const bench = store.save_exercise({ name: "Bench Press", measurement: "weight" });
+    const ab = store.save_exercise({ name: "Hanging Leg Raise", measurement: "bodyweight" });
+    const program = store.save_program({ name: "Core & Push" });
+    const session = store.save_program_session(program, {
+      name: "Day W",
+      notes: "Warm up **slowly**",
+      entries: [
+        { exercise_id: bench, sets: 1, warmup_sets: 1, reps: 5, weight: 60 },
+        { exercise_id: ab, sets: 1, reps: 12, weight: 5 },
+      ],
+    });
+
+    view(["programs"]);
+    expect(await screen.findByText("1W + 1 × Bench Press — 5 reps × 60 kg")).toBeTruthy();
+    expect(screen.getByText("slowly").tagName).toBe("STRONG");
+
+    store.start_workout(today(), session, new Date().toISOString());
+    cleanup();
+    view(["log"]);
+
+    const warmup_button = await screen.findByRole("button", { name: "Mark Bench Press warm-up set as working set" });
+    expect(warmup_button.textContent).toBe("W");
+    expect(warmup_button.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(warmup_button);
+    await waitFor(() => expect(store.list_workouts(today())[0]!.entries[0]!.sets[0]!.warmup).toBe(false));
+
+    fireEvent.click(screen.getByRole("button", { name: "Add warm-up set to Bench Press" }));
+    await waitFor(() => expect(store.list_workouts(today())[0]!.entries[0]!.sets.at(-1)!.warmup).toBe(true));
+
+    const ab_set = screen.getByRole("listitem", { name: "Hanging Leg Raise set 1" });
+    const ab_weight = within(ab_set).getByRole("textbox", { name: "Weight" }) as HTMLInputElement;
+    expect(ab_weight.value).toBe("5");
+    commit(ab_weight, "10");
+    await waitFor(() => expect(store.list_workouts(today())[0]!.entries[1]!.sets[0]!.weight).toBe(10));
+  });
+
   it("looks an exercise up in wger, fills the form and its picture from it, and saves it to the library", async () => {
     const rowing = { id: 9, category: { name: "Cardio" }, equipment: [], muscles: [{ name: "Quadriceps femoris", name_en: "Quads" }], translations: [{ language: 2, name: "Rowing Machine" }], images: [{ image: "https://wger.de/media/exercise-images/9/rowing.png", is_main: true }] };
     vi.stubGlobal(

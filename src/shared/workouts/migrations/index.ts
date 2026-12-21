@@ -37,5 +37,12 @@ export const migrations: DrizzleMigration[] = [
     "statements": [
       "ALTER TABLE `exercises` ADD `picture` text DEFAULT '' NOT NULL;"
     ]
+  },
+  {
+    "name": "20261221195230_rare_lilith",
+    "statements": [
+      "ALTER TABLE `session_exercises` ADD `warmup_sets` real DEFAULT 0 NOT NULL;",
+      "ALTER TABLE `workout_sets` ADD `warmup` integer DEFAULT 0 NOT NULL;"
+    ]
   }
 ];

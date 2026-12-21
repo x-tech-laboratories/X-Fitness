@@ -10,7 +10,7 @@ export type SetField = "reps" | "weight" | "duration" | "distance";
 // How an exercise is measured decides the fields its sets carry; the others stay 0.
 export const measurements: { key: Measurement; label: string; fields: SetField[] }[] = [
   { key: "weight", label: "Weight & Reps", fields: ["reps", "weight"] },
-  { key: "bodyweight", label: "Bodyweight Reps", fields: ["reps"] },
+  { key: "bodyweight", label: "Bodyweight Reps", fields: ["reps", "weight"] },
   { key: "duration", label: "Duration", fields: ["duration"] },
   { key: "cardio", label: "Cardio", fields: ["duration", "distance"] },
 ];
@@ -36,6 +36,7 @@ export interface SetValues {
 export interface LoggedSet extends SetValues {
   id: string;
   rpe: number;
+  warmup?: boolean;
 }
 
 export interface Exercise {
@@ -71,6 +72,7 @@ export interface SessionEntry extends SetValues {
   id: string;
   exercise_id: string;
   sets: number;
+  warmup_sets?: number;
   rest: number;
   notes: string;
   progression: Progression;
@@ -211,9 +213,9 @@ export function normalize_names(raw: unknown): string[] {
 
 // ── Sums ─────────────────────────────────────────────────────────────────────
 
-// Weight moved, which only means something for a weight-and-reps exercise.
+// Weight moved, for weighted and added-weight bodyweight exercises.
 export function set_volume(set: SetValues, measurement: Measurement | undefined): number {
-  return measurement === "weight" ? set.reps * set.weight : 0;
+  return measurement === "weight" || measurement === "bodyweight" ? set.reps * set.weight : 0;
 }
 
 // Epley: the load a set of reps at a weight projects to for one rep.
@@ -235,6 +237,7 @@ export function workout_totals(workout: Pick<Workout, "entries">, measurement_by
   for (const entry of workout.entries) {
     const measurement = measurement_by_exercise.get(entry.exercise_id);
     for (const set of entry.sets) {
+      if (set.warmup) continue;
       totals.sets += 1;
       totals.reps += set.reps;
       totals.duration += set.duration;

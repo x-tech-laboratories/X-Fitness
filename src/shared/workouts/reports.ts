@@ -72,6 +72,7 @@ export function exercise_stats(history: HistoryRecord[], measurement: Measuremen
   };
   for (const record of history) {
     for (const set of record.sets) {
+      if (set.warmup) continue;
       const volume = set_volume(set, measurement);
       stats.sets += 1;
       stats.total_reps += set.reps;
@@ -107,6 +108,7 @@ export function exercise_trend(history: HistoryRecord[], measurement: Measuremen
   for (const record of history) {
     const point = by_date.get(record.date) ?? { date: record.date, sets: 0, reps: 0, volume: 0, top_weight: 0, top_reps: 0, one_rep_max: 0, duration: 0, distance: 0 };
     for (const set of record.sets) {
+      if (set.warmup) continue;
       point.sets += 1;
       point.reps += set.reps;
       point.duration += set.duration;

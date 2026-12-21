@@ -16,12 +16,13 @@ export interface Performance {
   weight: number;
 }
 
-// The weakest set decides whether the target was met.
+// The weakest working set decides whether the target was met; warm-up sets are ignored.
 export function sets_performance(target: Target, sets: LoggedSet[]): Performance {
-  const reps = sets.map((set) => set.reps);
-  const lifted = sets.map((set) => set.weight).filter((weight) => weight > 0).at(-1);
+  const working = sets.filter((set) => !set.warmup);
+  const reps = working.map((set) => set.reps);
+  const lifted = working.map((set) => set.weight).filter((weight) => weight > 0).at(-1);
   return {
-    sets: sets.length,
+    sets: working.length,
     min_reps: reps.length > 0 ? Math.min(...reps) : 0,
     total_reps: reps.reduce((total, value) => total + value, 0),
     weight: lifted || target.weight,

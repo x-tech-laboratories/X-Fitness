@@ -35,7 +35,7 @@ export function liftosaur_rows(document: WorkoutsDocument, kept_exercises: reado
         id: entry.id, workout_id: workout.id, exercise_id: exercise_ids.get(entry.exercise_id) ?? entry.exercise_id, session_entry_id: entry.session_entry_id, position, notes: entry.notes,
         target_sets: entry.target.sets, target_reps: entry.target.reps, target_weight_kg: entry.target.weight, target_duration_s: entry.target.duration, target_distance_km: entry.target.distance, target_rest_s: entry.target.rest,
       });
-      entry.sets.forEach((set, set_position) => sets.push({ id: set.id, workout_exercise_id: entry.id, position: set_position, reps: set.reps, weight_kg: set.weight, duration_s: set.duration, distance_km: set.distance, rpe: set.rpe }));
+      entry.sets.forEach((set, set_position) => sets.push({ id: set.id, workout_exercise_id: entry.id, position: set_position, reps: set.reps, weight_kg: set.weight, duration_s: set.duration, distance_km: set.distance, rpe: set.rpe, warmup: set.warmup ? 1 : 0 }));
     });
   }
   return { exercises, workouts, workout_exercises: entries, workout_sets: sets };

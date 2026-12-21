@@ -76,6 +76,7 @@ function to_session_entry(row: SessionExerciseRow): SessionEntry {
     id: row.id,
     exercise_id: row.exercise_id,
     sets: row.sets,
+    warmup_sets: row.warmup_sets,
     reps: row.reps,
     weight: row.weight_kg,
     duration: row.duration_s,
@@ -100,7 +101,7 @@ function to_session_entry(row: SessionExerciseRow): SessionEntry {
 }
 
 function to_set(row: SetRow): LoggedSet {
-  return { id: row.id, reps: row.reps, weight: row.weight_kg, duration: row.duration_s, distance: row.distance_km, rpe: row.rpe };
+  return { id: row.id, reps: row.reps, weight: row.weight_kg, duration: row.duration_s, distance: row.distance_km, rpe: row.rpe, warmup: row.warmup === 1 };
 }
 
 // ── Loading ──────────────────────────────────────────────────────────────────
@@ -230,6 +231,7 @@ function write_session_entry(database: SqlDatabase, session_id: string, position
     exercise_id: entry.exercise_id,
     position,
     sets: entry.sets,
+    warmup_sets: Math.round(non_negative(entry.warmup_sets)),
     reps: entry.reps,
     weight_kg: entry.weight,
     duration_s: entry.duration,
@@ -294,7 +296,7 @@ function insert_workout_entry(database: SqlDatabase, workout_id: string, positio
 function insert_set(database: SqlDatabase, entry_id: string, position: number, set: LoggedSet): void {
   drizzle_of(database)
     .insert(workout_sets)
-    .values({ id: set.id, workout_exercise_id: entry_id, position, reps: set.reps, weight_kg: set.weight, duration_s: set.duration, distance_km: set.distance, rpe: set.rpe })
+    .values({ id: set.id, workout_exercise_id: entry_id, position, reps: set.reps, weight_kg: set.weight, duration_s: set.duration, distance_km: set.distance, rpe: set.rpe, warmup: set.warmup ? 1 : 0 })
     .run();
 }
 
@@ -347,6 +349,7 @@ export interface SessionEntryInput extends Partial<SetValues> {
   id?: string;
   exercise_id: string;
   sets?: number;
+  warmup_sets?: number;
   rest?: number;
   notes?: string;
   progression?: Partial<Progression>;
@@ -365,6 +368,7 @@ function normalize_entry(input: SessionEntryInput): SessionEntry {
     id: input.id || new_id(),
     exercise_id: input.exercise_id,
     sets: positive(input.sets, 3),
+    warmup_sets: Math.round(non_negative(input.warmup_sets)),
     reps: non_negative(input.reps),
     weight: non_negative(input.weight),
     duration: non_negative(input.duration),
@@ -633,7 +637,10 @@ export const workouts_feature = define_feature({
           session_entry_id: entry.id,
           target: { sets: entry.sets, reps: entry.reps, weight: entry.weight, duration: entry.duration, distance: entry.distance, rest: entry.rest },
           notes: entry.notes,
-          sets: Array.from({ length: Math.round(entry.sets) }, () => ({ id: new_id(), reps: entry.reps, weight: entry.weight, duration: entry.duration, distance: entry.distance, rpe: 0 })),
+          sets: [
+            ...Array.from({ length: Math.round(entry.warmup_sets ?? 0) }, () => ({ id: new_id(), reps: entry.reps, weight: 0, duration: entry.duration, distance: entry.distance, rpe: 0, warmup: true })),
+            ...Array.from({ length: Math.round(entry.sets) }, () => ({ id: new_id(), reps: entry.reps, weight: entry.weight, duration: entry.duration, distance: entry.distance, rpe: 0, warmup: false })),
+          ],
         })),
       };
       in_transaction(database, () => insert_workout(database, workout));
@@ -676,8 +683,8 @@ export const workouts_feature = define_feature({
       drizzle_of(database).delete(workout_exercises).where(eq(workout_exercises.id, id)).run();
     },
 
-    // A new set copies the last one, since sets usually repeat the load.
-    add_workout_set: (database: SqlDatabase, workout_exercise_id: string): string => {
+    // A new set copies the last one, since sets usually repeat the load; pass warmup: true to add a warm-up set.
+    add_workout_set: (database: SqlDatabase, workout_exercise_id: string, warmup = false): string => {
       const last = drizzle_of(database)
         .select()
         .from(workout_sets)
@@ -687,17 +694,18 @@ export const workouts_feature = define_feature({
         .get();
       const id = new_id();
       const values = last ? to_set(last) : { reps: 0, weight: 0, duration: 0, distance: 0, rpe: 0 };
-      insert_set(database, workout_exercise_id, next_position(database, workout_sets, workout_sets.position, eq(workout_sets.workout_exercise_id, workout_exercise_id)), { ...values, id });
+      insert_set(database, workout_exercise_id, next_position(database, workout_sets, workout_sets.position, eq(workout_sets.workout_exercise_id, workout_exercise_id)), { ...values, id, warmup: Boolean(warmup) });
       return id;
     },
 
-    update_workout_set: (database: SqlDatabase, id: string, changes: Partial<SetValues & { rpe: number }>): void => {
+    update_workout_set: (database: SqlDatabase, id: string, changes: Partial<SetValues & { rpe: number; warmup: boolean }>): void => {
       const columns = { reps: "reps", weight: "weight_kg", duration: "duration_s", distance: "distance_km", rpe: "rpe" } as const;
       const fields: Partial<typeof workout_sets.$inferInsert> = {};
       for (const [key, column] of Object.entries(columns)) {
         const value = changes[key as keyof typeof columns];
         if (value !== undefined) fields[column] = non_negative(value);
       }
+      if (changes.warmup !== undefined) fields.warmup = changes.warmup ? 1 : 0;
       if (Object.keys(fields).length > 0) drizzle_of(database).update(workout_sets).set(fields).where(eq(workout_sets.id, id)).run();
     },
 

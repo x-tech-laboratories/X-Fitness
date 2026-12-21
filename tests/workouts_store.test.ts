@@ -178,6 +178,54 @@ describe("workouts store", () => {
     expect(workout!.entries[1]!.sets[0]).toMatchObject({ duration: 60 });
   });
 
+  it("plans warm-up sets, toggles them in the log, excludes them from progression and totals, and allows added weight on bodyweight exercises", () => {
+    const { store } = open_methods();
+    const bench = store.save_exercise({ name: "Bench Press", measurement: "weight" });
+    const crunch = store.save_exercise({ name: "Cable Crunch", measurement: "bodyweight" });
+    const program = store.save_program({ name: "Upper" });
+    const session = store.save_program_session(program, {
+      name: "Day 1",
+      notes: "**Focus** on form",
+      entries: [
+        { exercise_id: bench, sets: 2, warmup_sets: 2, reps: 5, weight: 80, progression: { type: "linear", increment: 2.5, successes: 1 } },
+        { exercise_id: crunch, sets: 1, reps: 15, weight: 10 },
+      ],
+    });
+
+    const workout_id = store.start_workout("2026-07-03", session, "2026-07-03T09:00:00Z");
+    const [workout] = store.list_workouts("2026-07-03");
+    const bench_entry = workout!.entries[0]!;
+    const crunch_entry = workout!.entries[1]!;
+
+    expect(bench_entry.sets.map((set) => [set.warmup, set.weight])).toEqual([
+      [true, 0],
+      [true, 0],
+      [false, 80],
+      [false, 80],
+    ]);
+    // Lower reps on a warm-up set do not cause progression to fail.
+    store.update_workout_set(bench_entry.sets[0]!.id, { reps: 2, weight: 40 });
+    const extra_warmup = store.add_workout_set(bench_entry.id, true);
+    expect(store.list_workouts("2026-07-03")[0]!.entries[0]!.sets.at(-1)!.warmup).toBe(true);
+    store.update_workout_set(extra_warmup, { warmup: false });
+    expect(store.list_workouts("2026-07-03")[0]!.entries[0]!.sets.at(-1)!.warmup).toBe(false);
+    store.delete_workout_set(extra_warmup);
+
+    // Added weight on a bodyweight exercise counts toward volume and best weight.
+    expect(crunch_entry.sets[0]!.weight).toBe(10);
+    const reports = store.finish_workout(workout_id, "2026-07-03T10:00:00Z");
+    expect(reports[0]!.outcome).toBe("increase");
+    expect(reports[0]!.to.weight).toBe(82.5);
+
+    const bench_report = store.get_exercise_report(bench)!;
+    expect(bench_report.stats.sets).toBe(2);
+    expect(bench_report.stats.total_volume).toBe(2 * 5 * 80);
+
+    const crunch_report = store.get_exercise_report(crunch)!;
+    expect(crunch_report.stats.best_weight).toBe(10);
+    expect(crunch_report.stats.total_volume).toBe(150);
+  });
+
   it("logs sets: a new set copies the last, edits are saved, and a deleted exercise stays in the log", () => {
     const { store } = open_methods();
     const curl = store.save_exercise({ name: "Curl" });
