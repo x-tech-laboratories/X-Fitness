@@ -4,6 +4,7 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { liftosaur_plugin } from "./workouts/liftosaur_plugin.ts";
+import { hevy_plugin, strong_plugin } from "./workouts/strong_hevy_plugins.ts";
 import { define_app, type AppMethodsOf } from "@x-tech-laboratories/x-app/app/define";
 import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
@@ -67,7 +68,7 @@ export const app = define_app({
   settings_knows: is_known_setting,
   upgrade_layout: { needed: has_old_versions, run: adopt_old_versions },
   // Formats from other programs, beside X-App's JSON and CSV.
-  transfer_plugins: [liftosaur_plugin],
+  transfer_plugins: [liftosaur_plugin, strong_plugin, hevy_plugin],
   features: [workouts_feature, diet_feature, body_feature, calculators_feature, schedule_feature, history_feature],
 });
 

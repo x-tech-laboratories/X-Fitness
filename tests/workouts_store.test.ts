@@ -388,6 +388,115 @@ describe("importing from Liftosaur", () => {
   });
 });
 
+describe("Strong and Hevy CSV imports", () => {
+  const strong_csv = [
+    "Date,Workout Name,Duration,Exercise Name,Set Order,Weight (lbs),Reps,Distance (mi),Seconds,Notes,Workout Notes,RPE",
+    "2026-08-03 08:30:00,Upper A,1h 15m,Bench Press (Barbell),W,95,5,,,warm up,Good morning,6",
+    "2026-08-03 08:30:00,Upper A,1h 15m,Bench Press (Barbell),1,135,8,,,paused,Good morning,8",
+    "2026-08-03 08:30:00,Upper A,1h 15m,Bench Press (Barbell),2,135,8,,,,Good morning,8.5",
+    "2026-08-03 08:30:00,Upper A,1h 15m,Bench Press (Barbell),Rest Timer,,,,,,,",
+    "2026-08-03 08:30:00,Upper A,1h 15m,Plank (Bodyweight),1,,,0,60,,,",
+    "2026-08-03 08:30:00,Upper A,1h 15m,Running,1,,,3.1,1500,,,",
+  ].join("\n");
+
+  const strong_semicolon_csv = [
+    "Date;Workout Name;Duration;Exercise Name;Set Order;Weight;Weight Unit;Reps;Distance;Seconds;Notes;Workout Notes;RPE",
+    '2026-08-04 10:00:00;Leg Day;45m;Squat (Barbell);1;100;kg;5;;;"felt ""solid""";;',
+  ].join("\n");
+
+  const hevy_csv = [
+    "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_lbs,reps,distance_miles,duration_seconds,rpe",
+    'Push Day,"5 Aug 2026, 09:00","5 Aug 2026, 10:05",Solid session,Bench Press (Barbell),,Keep elbows tucked,0,warmup,95,5,,,',
+    'Push Day,"5 Aug 2026, 09:00","5 Aug 2026, 10:05",Solid session,Bench Press (Barbell),,Keep elbows tucked,1,normal,185,5,,,8.5',
+    'Push Day,"5 Aug 2026, 09:00","5 Aug 2026, 10:05",Solid session,Push Up (Bodyweight),,,0,normal,0,15,,,',
+    'Push Day,"5 Aug 2026, 09:00","5 Aug 2026, 10:05",Solid session,Treadmill Run,,,0,normal,0,0,2,960,',
+  ].join("\n");
+
+  const hevy_metric_csv = [
+    "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe",
+    'Pull Day,"6 Aug 2026, 18:00","6 Aug 2026, 18:45",,Deadlift (Barbell),,,0,normal,140,5,,,9',
+  ].join("\n");
+
+  it("exposes Liftosaur, Strong and Hevy as workouts import formats", async () => {
+    const { store } = open_methods();
+    const formats = await store.list_transfer_formats();
+    const workouts_catalogue = formats.find((catalogue) => catalogue.catalogue === "workouts");
+    expect(workouts_catalogue?.imports.map((format) => format.id)).toEqual(expect.arrayContaining(["liftosaur", "strong", "hevy"]));
+  });
+
+  it("imports Strong CSV with units, duration, equipment, warmup skipping and idempotency", async () => {
+    const { store } = open_methods();
+    expect(await store.import_catalogue("workouts", "strong", { name: "strong.csv", text: strong_csv })).toMatchObject({ added: 3 + 1 + 3 + 4, updated: 0 });
+    const library = store.get_workout_library();
+    expect(library.exercises.map((exercise) => [exercise.name, exercise.measurement, exercise.equipment])).toEqual([
+      ["Bench Press (Barbell)", "weight", "Barbell"],
+      ["Plank (Bodyweight)", "duration", ""],
+      ["Running", "cardio", ""],
+    ]);
+    const [workout] = store.list_workouts("2026-08-03");
+    expect(workout).toMatchObject({
+      name: "Upper A",
+      started_at: "2026-08-03T08:30:00.000Z",
+      finished_at: "2026-08-03T09:45:00.000Z",
+      notes: "Good morning",
+    });
+    expect(workout!.entries[0]!.notes).toBe("paused");
+    expect(workout!.entries[0]!.sets).toHaveLength(2);
+    expect(workout!.entries[0]!.sets[0]!.weight).toBeCloseTo(61.235, 3);
+    expect(workout!.entries[0]!.sets[0]!.rpe).toBe(8);
+    expect(workout!.entries[1]!.sets[0]!.duration).toBe(60);
+    expect(workout!.entries[2]!.sets[0]!.distance).toBeCloseTo(4.989, 2);
+    expect(await store.import_catalogue("workouts", "strong", { name: "strong.csv", text: strong_csv })).toMatchObject({ added: 0, updated: 0 });
+  });
+
+  it("imports semicolon-delimited Strong CSVs and reuses existing exercises by name", async () => {
+    const { store } = open_methods();
+    const kept = store.save_exercise({ name: "squat (barbell)", measurement: "weight", equipment: "Barbell" });
+    await store.import_catalogue("workouts", "strong", { name: "strong-eu.csv", text: strong_semicolon_csv });
+    const [workout] = store.list_workouts("2026-08-04");
+    expect(workout!.entries[0]!.exercise_id).toBe(kept);
+    expect(workout!.entries[0]!.notes).toBe('felt "solid"');
+    expect(workout!.entries[0]!.sets[0]!.weight).toBe(100);
+  });
+
+  it("imports Hevy CSV in imperial and metric units, skipping warmups and adding nothing on re-import", async () => {
+    const { store } = open_methods();
+    expect(await store.import_catalogue("workouts", "hevy", { name: "hevy.csv", text: hevy_csv })).toMatchObject({ added: 3 + 1 + 3 + 3, updated: 0 });
+    const library = store.get_workout_library();
+    expect(library.exercises.map((exercise) => [exercise.name, exercise.measurement, exercise.equipment])).toEqual([
+      ["Bench Press (Barbell)", "weight", "Barbell"],
+      ["Push Up (Bodyweight)", "bodyweight", ""],
+      ["Treadmill Run", "cardio", ""],
+    ]);
+    const [workout] = store.list_workouts("2026-08-05");
+    expect(workout).toMatchObject({
+      name: "Push Day",
+      started_at: "2026-08-05T09:00:00.000Z",
+      finished_at: "2026-08-05T10:05:00.000Z",
+      notes: "Solid session",
+    });
+    expect(workout!.entries[0]!.notes).toBe("Keep elbows tucked");
+    expect(workout!.entries[0]!.sets).toHaveLength(1);
+    expect(workout!.entries[0]!.sets[0]!.weight).toBeCloseTo(83.915, 2);
+    expect(workout!.entries[0]!.sets[0]!.rpe).toBe(8.5);
+    expect(workout!.entries[2]!.sets[0]!.distance).toBeCloseTo(3.219, 2);
+    expect(await store.import_catalogue("workouts", "hevy", { name: "hevy.csv", text: hevy_csv })).toMatchObject({ added: 0, updated: 0 });
+
+    await store.import_catalogue("workouts", "hevy", { name: "hevy-kg.csv", text: hevy_metric_csv });
+    const [pull] = store.list_workouts("2026-08-06");
+    expect(pull!.entries[0]!.sets[0]!.weight).toBe(140);
+    expect(pull!.entries[0]!.sets[0]!.rpe).toBe(9);
+  });
+
+  it("rejects empty or unrecognized files for Strong and Hevy", async () => {
+    const { store } = open_methods();
+    await expect(store.get_import_preview("workouts", "strong", "  ")).rejects.toThrow("empty");
+    await expect(store.get_import_preview("workouts", "strong", "a,b\n1,2")).rejects.toThrow("Strong workout export");
+    await expect(store.get_import_preview("workouts", "hevy", "  ")).rejects.toThrow("empty");
+    await expect(store.get_import_preview("workouts", "hevy", "a,b\n1,2")).rejects.toThrow("Hevy workout export");
+  });
+});
+
 describe("wger lookup", () => {
   const languages = { results: [{ id: 2, short_name: "en" }, { id: 1, short_name: "de" }] };
   const exercises = {
