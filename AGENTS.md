@@ -42,3 +42,10 @@ the others as paired devices. Read `README.md` first, then `docs/architecture.md
   before writing your own code: check the module table in the X-App README first.
 - A feature another app could use belongs in X-App, or Halon for styling, with tests and a README row. If that is out
   of reach, open an issue for it in X-App.
+
+## Keeping up with X-App
+
+- Before other work, run `npx x-app-upgrade`. When X-App has moved on, update first, in a pull request of its own:
+  move to the latest X-App, fix what Breaking lists, stop using what Deprecated lists, adopt what Added lists wherever
+  X-Fitness could use it, and drop X-Fitness's own workarounds for what Fixed lists.
+- The weekly "Update to X-App" issue holds the same list; the update closes it.
