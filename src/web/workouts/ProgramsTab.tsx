@@ -7,6 +7,7 @@ import { Fragment, useMemo, useState } from "react";
 import { today } from "@x-tech-laboratories/x-app/dates";
 import { format_number } from "@x-tech-laboratories/x-app/units";
 import { Card, Cards, RowActions, Section, Stack } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Markdown } from "@x-tech-laboratories/x-app/web/react/markdown";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
 import { AddNameForm, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
 import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
@@ -40,7 +41,7 @@ import { field_labels, field_to_shown, field_to_stored, field_unit, format_field
 
 // Its id made here as the store makes one, since feature.ts would bring X-App drizzle into the page.
 function blank_entry(rest: number): SessionEntry {
-  return { id: crypto.randomUUID(), exercise_id: "", sets: 3, reps: 0, weight: 0, duration: 0, distance: 0, rest, notes: "", progression: normalize_progression(undefined) };
+  return { id: crypto.randomUUID(), exercise_id: "", sets: 3, warmup_sets: 0, reps: 0, weight: 0, duration: 0, distance: 0, rest, notes: "", progression: normalize_progression(undefined) };
 }
 
 const set_fields: SetField[] = ["reps", "weight", "duration", "distance"];
@@ -114,6 +115,7 @@ function entry_spec(library: WorkoutLibrary, units: ShownUnits): FormSpec<EntryR
         fields: [
           { kind: "choice", key: "exercise_id", label: "Exercise", options: [["", "Pick an exercise…"]], groups: categorized_groups(library.exercises, library.categories) },
           { kind: "number", key: "sets", label: "Sets", min: 1, blank: 1 },
+          { kind: "number", key: "warmup_sets", label: "Warm-up sets", min: 0, blank: 0 },
           ...set_fields.map(target),
           { kind: "number", key: "rest", label: "Rest", unit: "s", min: 0, step: 15 },
           { kind: "choice", key: "progression_type", label: "Progression", options: progressions.map((item): [string, string] => [item.key, item.label]), on_pick: seed, hidden: (record) => !progressable(record) },
@@ -147,7 +149,7 @@ function session_spec(library: WorkoutLibrary, units: ShownUnits, default_rest: 
         fields: [
           { kind: "text", key: "name", label: "Name" },
           { kind: "tags", key: "categories", label: "Categories", placeholder: "Add a category…", items: library.categories, can_create: true },
-          { kind: "notes", key: "notes", label: "Notes", rows: 2 },
+          { kind: "notes", key: "notes", label: "Notes", rich: true },
         ],
       },
       {
@@ -166,7 +168,7 @@ function session_spec(library: WorkoutLibrary, units: ShownUnits, default_rest: 
             },
             columns: [
               { kind: "computed", label: "Exercise", text: name_of },
-              { kind: "computed", label: "Sets", text: (entry: SessionEntry) => format_number(entry.sets), width: entry_column_width },
+              { kind: "computed", label: "Sets", text: (entry: SessionEntry) => ((entry.warmup_sets ?? 0) > 0 ? `${format_number(entry.warmup_sets!)}W + ${format_number(entry.sets)}` : format_number(entry.sets)), width: entry_column_width },
               { kind: "computed", label: "Targets", text: targets, width: entry_column_width },
               { kind: "computed", label: "Rest", text: (entry: SessionEntry) => (entry.rest > 0 ? format_rest(entry.rest) : ""), width: entry_column_width },
             ],
@@ -211,7 +213,8 @@ function plan_line(entry: SessionEntry, exercise: Exercise, units: ShownUnits): 
     .fields.filter((field) => entry[field] > 0)
     .map((field) => format_field(field, entry[field], units))
     .join(" × ");
-  return [`${format_number(entry.sets)} × ${exercise.name}${targets ? ` — ${targets}` : ""}`, entry.rest > 0 ? `${format_number(entry.rest)}s rest` : "", entry.notes].filter(Boolean).join(" · ");
+  const sets_text = (entry.warmup_sets ?? 0) > 0 ? `${format_number(entry.warmup_sets!)}W + ${format_number(entry.sets)}` : format_number(entry.sets);
+  return [`${sets_text} × ${exercise.name}${targets ? ` — ${targets}` : ""}`, entry.rest > 0 ? `${format_number(entry.rest)}s rest` : "", entry.notes].filter(Boolean).join(" · ");
 }
 
 interface ProgramsTabProps {
@@ -268,7 +271,7 @@ export function ProgramsTab({ library, units, default_rest }: ProgramsTabProps) 
             <Cards>
               {program.sessions.map((session, index) => (
                 <Card key={session.id} title={session.name} subtitle={[`${session.entries.length} exercise(s)`, ...session.categories.map((id) => category_path_text(id, library.categories))].join(" · ")}>
-                  {session.notes && <p className="muted small">{session.notes}</p>}
+                  {session.notes && <Markdown text={session.notes} class_name="muted small" />}
                   <ul className="close-list">
                     {session.entries.map((entry) => {
                       const exercise = exercises.get(entry.exercise_id);

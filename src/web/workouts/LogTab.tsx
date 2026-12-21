@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { format_number } from "@x-tech-laboratories/x-app/units";
 import { CommitInput, NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
@@ -22,6 +22,21 @@ import type { ShownUnits } from "../units.ts";
 import { ExerciseSelect } from "./controls.tsx";
 import { RestTimerBar, use_rest_timer } from "./rest_timer.tsx";
 import { field_labels, field_to_shown, field_to_stored, field_unit, format_rest, format_weight } from "./units.ts";
+
+// Loaded lazily so the rich-text editor chunk is only fetched when a workout is open.
+const RichText = lazy(() => import("@x-tech-laboratories/x-app/web/react/rich_text").then((module) => ({ default: module.RichText })));
+
+function WorkoutNotes({ initial, on_commit }: { initial: string; on_commit: (notes: string) => void }) {
+  const [draft, set_draft] = useState(initial);
+  const commit = () => {
+    if (draft !== initial) on_commit(draft);
+  };
+  return (
+    <Suspense fallback={<textarea aria-label="How did it go?" placeholder="How did it go?" rows={2} value={draft} onChange={(event) => set_draft(event.currentTarget.value)} onBlur={commit} />}>
+      <RichText label="How did it go?" placeholder="How did it go?" value={draft} on_change={set_draft} on_blur={commit} />
+    </Suspense>
+  );
+}
 
 // ── Entry ────────────────────────────────────────────────────────────────────
 
@@ -52,40 +67,56 @@ function WorkoutEntryBlock({ entry, exercise, units, rest, on_rest }: EntryProps
       <CommitInput type="text" aria-label={`Notes for ${name}`} placeholder="Notes…" value={entry.notes} on_commit={(event) => void succeeds(() => calls().update_workout_exercise(entry.id, { notes: event.currentTarget.value }))} />
       {entry.sets.length === 0 && <p className="muted small">No sets recorded.</p>}
       <ol className="workouts-sets">
-        {entry.sets.map((set, index) => (
-          <li key={set.id} className="workouts-set" aria-label={`${name} set ${index + 1}`}>
-            <span className="workouts-set-number">{index + 1}</span>
-            {fields.map((field) => (
-              <UnitNumber
-                key={field}
-                label={field_labels[field]}
-                bare
-                unit={field_unit(field, units)}
-                value={set[field]}
-                to_shown={(value) => field_to_shown(field, value, units)}
-                to_stored={(value) => field_to_stored(field, value, units)}
-                min={0}
-                step={field === "reps" ? 1 : field === "weight" ? 2.5 : 0.5}
-                on_change={(value) => void succeeds(() => calls().update_workout_set(set.id, { [field]: value }))}
-              />
-            ))}
-            <NumberField label="RPE" bare unit="RPE" value={set.rpe || null} min={0} max={10} step={0.5} on_change={(rpe) => void succeeds(() => calls().update_workout_set(set.id, { rpe: rpe ?? 0 }))} />
-            <span className="row-actions">
-              {rest !== null && rest > 0 && (
-                <button type="button" onClick={() => on_rest(rest)} aria-label={`Rest ${format_rest(rest)}`}>
-                  {`Rest ${format_rest(rest)}`}
-                </button>
-              )}
-              <button type="button" className="icon remove" aria-label={`Remove set ${index + 1}`} onClick={() => void succeeds(() => calls().delete_workout_set(set.id))}>
-                ×
+        {entry.sets.map((set, index) => {
+          const is_warmup = Boolean(set.warmup);
+          const working = is_warmup ? 0 : entry.sets.slice(0, index + 1).filter((candidate) => !candidate.warmup).length;
+          const set_label = is_warmup ? `${name} warm-up set ${index + 1}` : `${name} set ${working}`;
+          return (
+            <li key={set.id} className="workouts-set" aria-label={set_label}>
+              <button
+                type="button"
+                className="workouts-set-number"
+                aria-pressed={is_warmup}
+                aria-label={is_warmup ? `Mark ${name} warm-up set as working set` : `Mark ${name} set ${working} as warm-up`}
+                onClick={() => void succeeds(() => calls().update_workout_set(set.id, { warmup: !is_warmup }))}
+              >
+                {is_warmup ? "W" : working}
               </button>
-            </span>
-          </li>
-        ))}
+              {fields.map((field) => (
+                <UnitNumber
+                  key={field}
+                  label={field_labels[field]}
+                  bare
+                  unit={field_unit(field, units)}
+                  value={set[field]}
+                  to_shown={(value) => field_to_shown(field, value, units)}
+                  to_stored={(value) => field_to_stored(field, value, units)}
+                  min={0}
+                  step={field === "reps" ? 1 : field === "weight" ? 2.5 : 0.5}
+                  on_change={(value) => void succeeds(() => calls().update_workout_set(set.id, { [field]: value }))}
+                />
+              ))}
+              <NumberField label="RPE" bare unit="RPE" value={set.rpe || null} min={0} max={10} step={0.5} on_change={(rpe) => void succeeds(() => calls().update_workout_set(set.id, { rpe: rpe ?? 0 }))} />
+              <span className="row-actions">
+                {rest !== null && rest > 0 && (
+                  <button type="button" onClick={() => on_rest(rest)} aria-label={`Rest ${format_rest(rest)}`}>
+                    {`Rest ${format_rest(rest)}`}
+                  </button>
+                )}
+                <button type="button" className="icon remove" aria-label={`Remove set ${index + 1}`} onClick={() => void succeeds(() => calls().delete_workout_set(set.id))}>
+                  ×
+                </button>
+              </span>
+            </li>
+          );
+        })}
       </ol>
-      <p>
+      <p className="inline-row">
         <button type="button" onClick={() => void succeeds(() => calls().add_workout_set(entry.id))} aria-label={`Add set to ${name}`}>
           Add Set
+        </button>
+        <button type="button" onClick={() => void succeeds(() => calls().add_workout_set(entry.id, true))} aria-label={`Add warm-up set to ${name}`}>
+          {"Add Warm-up"}
         </button>
       </p>
     </section>
@@ -163,7 +194,7 @@ function WorkoutCard({ workout, library, units, default_rest, rest_sound }: Work
         </>
       }
     >
-      <CommitInput type="text" aria-label="How did it go?" placeholder="How did it go?" value={workout.notes} on_commit={(event) => void succeeds(() => calls().update_workout(workout.id, { notes: event.currentTarget.value }))} />
+      <WorkoutNotes key={`${workout.id}:${workout.notes}`} initial={workout.notes} on_commit={(notes) => void succeeds(() => calls().update_workout(workout.id, { notes }))} />
       {reports &&
         (reports.length > 0 ? (
           <ul className="close-list" aria-label="Progression">

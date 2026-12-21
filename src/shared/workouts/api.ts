@@ -36,7 +36,8 @@ const session_entry: JsonSchema = {
   properties: {
     id: text("The entry's id when keeping one; leave out to add one."),
     exercise_id: id_of("exercise"),
-    sets: { type: "integer", minimum: 0, description: "How many sets." },
+    sets: { type: "integer", minimum: 0, description: "How many working sets." },
+    warmup_sets: { type: "integer", minimum: 0, description: "How many warm-up sets before the working sets." },
     ...set_values,
     rest: number("Seconds of rest between sets."),
     notes: text("A note."),
@@ -63,7 +64,7 @@ export const workouts_api = {
           properties: {
             id: text("The exercise's id when replacing it; leave out to add one."),
             name: text("The name."),
-            measurement: { type: "string", enum: ["weight", "bodyweight", "duration", "cardio"], description: "Which fields its sets carry: weight and reps, reps, duration, or duration and distance." },
+            measurement: { type: "string", enum: ["weight", "bodyweight", "duration", "cardio"], description: "Which fields its sets carry: weight and reps, bodyweight reps with optional added weight, duration, or duration and distance." },
             equipment: text("Such as Barbell."),
             muscles: { type: "array", items: { type: "string" } },
             categories,
@@ -160,11 +161,14 @@ export const workouts_api = {
   delete_workout_exercise: { description: "Removes an exercise and its sets from a workout.", params: [{ name: "id", schema: id_of("workout exercise") }] },
   add_workout_set: {
     description: "Adds a set to an exercise in a workout, copying the last set. Gives back the set's id.",
-    params: [{ name: "workout_exercise_id", schema: id_of("workout exercise") }],
+    params: [
+      { name: "workout_exercise_id", schema: id_of("workout exercise") },
+      { name: "warmup", schema: { type: "boolean", description: "Whether the new set is a warm-up set." }, optional: true },
+    ],
   },
   update_workout_set: {
     description: "Changes a logged set; only the fields given change.",
-    params: [{ name: "id", schema: id_of("set") }, { name: "changes", schema: { type: "object", properties: { ...set_values, rpe: number("Effort from 1 to 10; 0 for none.") } } }],
+    params: [{ name: "id", schema: id_of("set") }, { name: "changes", schema: { type: "object", properties: { ...set_values, rpe: number("Effort from 1 to 10; 0 for none."), warmup: { type: "boolean", description: "Whether this set is a warm-up set." } } } }],
   },
   delete_workout_set: { description: "Deletes a logged set.", params: [{ name: "id", schema: id_of("set") }] },
   finish_workout: {
