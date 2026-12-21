@@ -393,6 +393,7 @@ export const diet_feature = define_feature({
     },
     // Every day from the first date to the last, those with nothing logged as zero.
     list_daily_totals: (database: SqlDatabase, from: string, to: string): DayTotals[] => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error("Dates must be YYYY-MM-DD.");
       const foods = by_id(read_foods(database));
       const recipes = by_id(read_recipes(database));
       const entries = read_diary(database, from, to);

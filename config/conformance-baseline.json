@@ -1,0 +1,61 @@
+{
+  "lint": {
+    "eslint(no-console)": {
+      "scripts/build_body_model.ts": 1
+    },
+    "react-hooks(exhaustive-deps)": {
+      "src/web/body/ShapeTab.tsx": 3,
+      "src/web/diet/CategoriesTab.tsx": 1,
+      "src/web/workouts/ExercisesTab.tsx": 1
+    },
+    "react(refs)": {
+      "src/web/body/BodyViewer.tsx": 1,
+      "src/web/body/ShapeTab.tsx": 11,
+      "src/web/body/SkinfoldDiagram.tsx": 1,
+      "src/web/goals/GoalsSection.tsx": 4
+    },
+    "react(set-state-in-effect)": {
+      "src/web/body/BodyViewer.tsx": 1,
+      "src/web/body/ShapeTab.tsx": 1,
+      "src/web/workouts/ExercisesTab.tsx": 1
+    },
+    "react(use-memo)": {
+      "src/web/body/ShapeTab.tsx": 1,
+      "src/web/diet/widgets.tsx": 1
+    },
+    "x-app(no-class-query)": {
+      "tests/calculators_view.test.tsx": 1,
+      "tests/diet_view.test.tsx": 2
+    },
+    "x-app(no-literal-jsx-text)": {
+      "src/web/body/BodyViewer.tsx": 1,
+      "src/web/body/index.tsx": 1,
+      "src/web/body/MetricsTab.tsx": 3,
+      "src/web/body/PhotosTab.tsx": 3,
+      "src/web/body/ShapeTab.tsx": 5,
+      "src/web/body/SkinfoldDiagram.tsx": 1,
+      "src/web/calculators/CalculateTab.tsx": 18,
+      "src/web/categories.tsx": 3,
+      "src/web/diet/CategoriesTab.tsx": 3,
+      "src/web/diet/DiaryTab.tsx": 1,
+      "src/web/diet/DietSettings.tsx": 6,
+      "src/web/diet/GroceryTab.tsx": 1,
+      "src/web/goals/GoalsSection.tsx": 4,
+      "src/web/goals/NowSection.tsx": 11,
+      "src/web/goals/PlanSection.tsx": 10,
+      "src/web/overview/NextActions.tsx": 2,
+      "src/web/overview/OverviewView.tsx": 7,
+      "src/web/workouts/CategoriesTab.tsx": 1,
+      "src/web/workouts/LogTab.tsx": 7,
+      "src/web/workouts/ProgramsTab.tsx": 5,
+      "src/web/workouts/ReportsTab.tsx": 2,
+      "src/web/workouts/rest_timer.tsx": 4,
+      "src/web/workouts/TrainingTab.tsx": 15,
+      "src/web/workouts/WorkoutEnergy.tsx": 2
+    },
+    "x-app(web-imports-types-only)": {
+      "src/web/main.tsx": 1
+    }
+  },
+  "tree": {}
+}

@@ -246,7 +246,7 @@ describe("you on the metrics page", () => {
 
     cleanup();
     render(<SettingsView />);
-    expect(await screen.findByRole("combobox", { name: "BMR formula" })).toBeTruthy();
+    expect(await screen.findByRole("radiogroup", { name: "BMR formula" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Height" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Sex" })).toBeNull();
   });
