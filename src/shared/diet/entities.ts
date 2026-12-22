@@ -49,7 +49,8 @@ export const food_entity = define_entity({
   },
   add_with: [],
   order: "name COLLATE NOCASE",
-  calls: [],
+  calls: ["remove"],
+  aliases: { delete_food: "remove" },
 });
 
 // ── Recipes ──────────────────────────────────────────────────────────────────
@@ -68,7 +69,8 @@ export const recipe_entity = define_entity({
   },
   add_with: [],
   order: "name COLLATE NOCASE",
-  calls: [],
+  calls: ["remove"],
+  aliases: { delete_recipe: "remove" },
 });
 
 // The food is kept without a foreign key, so deleting a food leaves the recipes that used it alone.
@@ -108,7 +110,7 @@ export const diary_entry_entity = define_entity({
   },
   add_with: [],
   order: "logged_at",
-  calls: [],
+  calls: ["remove"],
 });
 
 // ── Grocery list ─────────────────────────────────────────────────────────────
@@ -129,5 +131,5 @@ export const grocery_item_entity = define_entity({
   },
   add_with: [],
   order: "added_at",
-  calls: [],
+  calls: ["remove"],
 });

@@ -60,7 +60,8 @@ export const program_entity = define_entity({
   },
   add_with: [],
   order: "name",
-  calls: [],
+  calls: ["remove"],
+  aliases: { delete_program: "remove" },
 });
 
 export const program_session_entity = define_entity({
@@ -77,7 +78,8 @@ export const program_session_entity = define_entity({
   },
   add_with: [],
   order: "position",
-  calls: [],
+  calls: ["remove"],
+  aliases: { delete_program_session: "remove" },
 });
 
 const progression_types = ["none", "linear", "double", "sum"];
@@ -133,7 +135,8 @@ export const workout_entity = define_entity({
   },
   add_with: [],
   order: "date",
-  calls: [],
+  calls: ["remove"],
+  aliases: { delete_workout: "remove" },
 });
 
 // An exercise done in a workout, with the targets it was given.
@@ -157,7 +160,8 @@ export const workout_exercise_entity = define_entity({
   },
   add_with: [],
   order: "position",
-  calls: [],
+  calls: ["remove"],
+  aliases: { delete_workout_exercise: "remove" },
 });
 
 export const workout_set_entity = define_entity({
@@ -177,5 +181,6 @@ export const workout_set_entity = define_entity({
   },
   add_with: [],
   order: "position",
-  calls: [],
+  calls: ["remove"],
+  aliases: { delete_workout_set: "remove" },
 });

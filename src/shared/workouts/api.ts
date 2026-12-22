@@ -119,7 +119,6 @@ export const workouts_api = {
       },
     ],
   },
-  delete_program: { description: "Deletes a program and its sessions; workouts logged from them stay.", params: [{ name: "id", schema: id_of("program") }] },
   save_program_session: {
     description: "Adds a session to a program, or rewrites the one with the id given whole: its exercises in the order given, dropping any not listed. Gives back its id.",
     params: [
@@ -134,7 +133,6 @@ export const workouts_api = {
       },
     ],
   },
-  delete_program_session: { description: "Deletes a session from its program.", params: [{ name: "id", schema: id_of("session") }] },
   move_program_session: { description: "Moves a session one place in its program's order.", params: [{ name: "id", schema: id_of("session") }, { name: "delta", schema: step }] },
   list_workouts: { description: "The workouts logged on a day, each with its exercises, targets and sets.", params: [{ name: "date", schema: day }] },
   start_workout: {
@@ -149,7 +147,6 @@ export const workouts_api = {
     description: "Changes a workout's name, notes or day; only the fields given change.",
     params: [{ name: "id", schema: id_of("workout") }, { name: "changes", schema: { type: "object", properties: { name: text("The name."), notes: text("A note."), date: day } } }],
   },
-  delete_workout: { description: "Deletes a logged workout.", params: [{ name: "id", schema: id_of("workout") }] },
   add_workout_exercise: {
     description: "Adds an exercise to a workout with one empty set. Gives back the workout exercise's id, which sets are added to.",
     params: [{ name: "workout_id", schema: id_of("workout") }, { name: "exercise_id", schema: id_of("exercise") }],
@@ -158,7 +155,6 @@ export const workouts_api = {
     description: "Sets the notes of an exercise in a workout.",
     params: [{ name: "id", schema: id_of("workout exercise") }, { name: "changes", schema: { type: "object", properties: { notes: text("The notes.") }, required: ["notes"] } }],
   },
-  delete_workout_exercise: { description: "Removes an exercise and its sets from a workout.", params: [{ name: "id", schema: id_of("workout exercise") }] },
   add_workout_set: {
     description: "Adds a set to an exercise in a workout, copying the last set. Gives back the set's id.",
     params: [
@@ -170,7 +166,6 @@ export const workouts_api = {
     description: "Changes a logged set; only the fields given change.",
     params: [{ name: "id", schema: id_of("set") }, { name: "changes", schema: { type: "object", properties: { ...set_values, rpe: number("Effort from 1 to 10; 0 for none."), warmup: { type: "boolean", description: "Whether this set is a warm-up set." } } } }],
   },
-  delete_workout_set: { description: "Deletes a logged set.", params: [{ name: "id", schema: id_of("set") }] },
   finish_workout: {
     description: "Marks a workout finished and runs its session's progressions, moving the session's targets. Gives back what changed; finishing twice does nothing.",
     params: [{ name: "id", schema: id_of("workout") }, { name: "finished_at", schema: moment }],
