@@ -179,9 +179,9 @@ export function normalize_progression(raw: Partial<Progression> | undefined): Pr
   };
 }
 
-// Every progression moves weight, so only a weight-and-reps exercise can have one.
+// Every progression moves weight or reps, so weighted and bodyweight exercises can have one.
 export function is_progressable(exercise: Pick<Exercise, "measurement"> | undefined): boolean {
-  return exercise?.measurement === "weight";
+  return exercise?.measurement === "weight" || exercise?.measurement === "bodyweight";
 }
 
 // ── Numbers and names ────────────────────────────────────────────────────────
