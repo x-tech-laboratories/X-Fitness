@@ -323,7 +323,10 @@ describe("diet store", () => {
     methods.update_grocery_item(line, { done: true, comment: "whatever's on offer" });
     expect(methods.get_diet().grocery[1]).toMatchObject({ done: true, comment: "whatever's on offer" });
     expect(methods.clear_bought_groceries()).toBe(1);
-    expect(methods.get_diet().grocery.map((item) => item.food_id)).toEqual([id]);
+    expect(methods.get_diet().grocery.map((item) => ({ food_id: item.food_id, done: item.done }))).toEqual([
+      { food_id: id, done: false },
+      { food_id: other, done: false },
+    ]);
   });
 });
 

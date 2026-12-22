@@ -521,7 +521,7 @@ export const diet_feature = define_feature({
       drizzle_of(database).update(diet_grocery).set(assignments).where(eq(diet_grocery.id, id)).run();
     },
     clear_bought_groceries: (database: SqlDatabase): number => {
-      return Number(drizzle_of(database).delete(diet_grocery).where(eq(diet_grocery.done, 1)).run().changes);
+      return Number(drizzle_of(database).update(diet_grocery).set({ done: 0 }).where(eq(diet_grocery.done, 1)).run().changes);
     },
 
     // ── Lookup ──
