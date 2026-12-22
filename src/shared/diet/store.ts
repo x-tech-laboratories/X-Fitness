@@ -13,6 +13,7 @@ import { new_id } from "../ids.ts";
 import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "../category_store.ts";
 import { known_category_ids, placed_categories, type PlacedCategory } from "../category_tree.ts";
 import { diet_api } from "./api.ts";
+import { diary_entry_entity, food_entity, grocery_item_entity, recipe_entity } from "./entities.ts";
 import { label_preset_of, preset_target, shown_nutrients, target_of, target_preset_of, target_source, type TargetSource } from "./labels.ts";
 import { search_foods, type LookupReply } from "./lookup.ts";
 import { migrations } from "./migrations/index.ts";
@@ -317,9 +318,13 @@ export const diet_feature = define_feature({
   tables: synced_tables(diet_tables),
   // The USDA key is another service's: read hidden, kept when the hidden value comes back, and left out of an export.
   settings: { ...settings_of(diet_setting_defaults), "diet.usda_api_key": { default: "", secret: true } },
-  api: diet_api,
+  api: { ...food_entity.api, ...recipe_entity.api, ...diary_entry_entity.api, ...grocery_item_entity.api, ...diet_api },
   methods: {
     get_diet,
+    ...food_entity.methods,
+    ...recipe_entity.methods,
+    ...diary_entry_entity.methods,
+    ...grocery_item_entity.methods,
 
     // ── Foods and recipes ──
 
@@ -330,17 +335,11 @@ export const diet_feature = define_feature({
       in_transaction(database, () => write_food(database, { ...food, categories: save_category_refs(database, diet_categories, food.categories) }));
       return food.id;
     },
-    delete_food: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(diet_foods).where(eq(diet_foods.id, id)).run();
-    },
     save_recipe: (database: SqlDatabase, input: RecipeInput): string => {
       const recipe = normalize_recipe({ ...input, id: input.id || new_id() });
       if (!recipe.name) throw new Error("A recipe needs a name.");
       in_transaction(database, () => write_recipe(database, { ...recipe, categories: save_category_refs(database, diet_categories, recipe.categories) }));
       return recipe.id;
-    },
-    delete_recipe: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(diet_recipes).where(eq(diet_recipes.id, id)).run();
     },
 
     // ── Diary ──
@@ -439,9 +438,6 @@ export const diet_feature = define_feature({
       if (!normalize_meals(read_setting(database, "diet.meals")).some((item) => item.id === meal)) throw new Error(`No meal ${meal}.`);
       drizzle_of(database).update(diet_diary).set({ meal }).where(eq(diet_diary.id, id)).run();
     },
-    remove_diary_entry: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(diet_diary).where(eq(diet_diary.id, id)).run();
-    },
 
     // ── Categories ──
 
@@ -523,9 +519,6 @@ export const diet_feature = define_feature({
       if (changes.done !== undefined) assignments.done = changes.done ? 1 : 0;
       if (!Object.keys(assignments).length) return;
       drizzle_of(database).update(diet_grocery).set(assignments).where(eq(diet_grocery.id, id)).run();
-    },
-    remove_grocery_item: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(diet_grocery).where(eq(diet_grocery.id, id)).run();
     },
     clear_bought_groceries: (database: SqlDatabase): number => {
       return Number(drizzle_of(database).delete(diet_grocery).where(eq(diet_grocery.done, 1)).run().changes);

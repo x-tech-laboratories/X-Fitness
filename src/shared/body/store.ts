@@ -10,6 +10,7 @@ import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
 import { new_id } from "../ids.ts";
 import { body_api } from "./api.ts";
+import { body_photo_entity } from "./entities.ts";
 import { migrations } from "./migrations/index.ts";
 import {
   average_days,
@@ -403,10 +404,8 @@ export const body_feature = define_feature({
 
     save_body_photo: (database: SqlDatabase, photo: PhotoInput): string => save_photo(database, photo),
 
-    delete_body_photo: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(body_photos).where(eq(body_photos.id, id)).run();
-    },
+    ...body_photo_entity.methods,
   },
-  api: body_api,
+  api: { ...body_photo_entity.api, ...body_api },
   settings: settings_of(body_setting_defaults),
 });

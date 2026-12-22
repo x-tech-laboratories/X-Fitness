@@ -43,5 +43,6 @@ export const body_photo_entity = define_entity({
   },
   add_with: [],
   order: "date",
-  calls: [],
+  calls: ["remove"],
+  aliases: { delete_body_photo: "remove" },
 });

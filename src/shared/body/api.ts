@@ -111,5 +111,4 @@ export const body_api = {
       },
     ],
   },
-  delete_body_photo: { description: "Deletes a progress photo.", params: [{ name: "id", schema: id_of("photo") }] },
 } satisfies Record<string, MethodSpec>;

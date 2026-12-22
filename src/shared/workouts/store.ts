@@ -35,7 +35,7 @@ import {
 } from "./model.ts";
 import { evaluate_progression, type Outcome } from "./progression.ts";
 import { category_sets, daily_activity, exercise_history, exercise_stats, exercise_trend, leaderboard, leaderboards, weekly_totals, type CategorySets, type DayActivity, type ExerciseStats, type HistoryRecord, type TrendPoint, type WeekTotals } from "./reports.ts";
-import { exercise_entity } from "./entities.ts";
+import { exercise_entity, program_entity, program_session_entity, workout_entity, workout_exercise_entity, workout_set_entity } from "./entities.ts";
 import { exercises, program_sessions, programs, session_exercises, workout_categories, workout_exercises, workout_sets, workout_tables, workouts } from "./schema.ts";
 import { workout_setting_defaults } from "./settings.ts";
 import { search_wger, wger_picture, type WgerResult } from "./wger.ts";
@@ -450,6 +450,11 @@ export const workouts_feature = define_feature({
   methods: {
     // Deleting an exercise; sessions and logged sets keep its id and show it as a deleted exercise.
     ...exercise_entity.methods,
+    ...program_entity.methods,
+    ...program_session_entity.methods,
+    ...workout_entity.methods,
+    ...workout_exercise_entity.methods,
+    ...workout_set_entity.methods,
     // ── Library ──
 
     get_workout_library: (database: SqlDatabase): WorkoutLibrary => {
@@ -556,11 +561,6 @@ export const workouts_feature = define_feature({
       return id;
     },
 
-    // Its sessions go with it; workouts logged from them stay.
-    delete_program: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(programs).where(eq(programs.id, id)).run();
-    },
-
     // Writes the session whole: its entries in the order given, dropping any no longer listed or naming no exercise.
     save_program_session: (database: SqlDatabase, program_id: string, input: SessionInput): string => {
       const name = trimmed(input.name);
@@ -584,10 +584,6 @@ export const workouts_feature = define_feature({
         entries.forEach((entry, position) => write_session_entry(database, id, position, entry));
       });
       return id;
-    },
-
-    delete_program_session: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(program_sessions).where(eq(program_sessions.id, id)).run();
     },
 
     // Swaps with its neighbour; the order is the order the program runs in.
@@ -655,10 +651,6 @@ export const workouts_feature = define_feature({
       if (Object.keys(fields).length > 0) drizzle_of(database).update(workouts).set(fields).where(eq(workouts.id, id)).run();
     },
 
-    delete_workout: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(workouts).where(eq(workouts.id, id)).run();
-    },
-
     // Added mid-workout with one empty set and no target.
     add_workout_exercise: (database: SqlDatabase, workout_id: string, exercise_id: string): string => {
       const id = new_id();
@@ -677,10 +669,6 @@ export const workouts_feature = define_feature({
 
     update_workout_exercise: (database: SqlDatabase, id: string, changes: { notes: string }): void => {
       drizzle_of(database).update(workout_exercises).set({ notes: changes.notes }).where(eq(workout_exercises.id, id)).run();
-    },
-
-    delete_workout_exercise: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(workout_exercises).where(eq(workout_exercises.id, id)).run();
     },
 
     // A new set copies the last one, since sets usually repeat the load; pass warmup: true to add a warm-up set.
@@ -707,10 +695,6 @@ export const workouts_feature = define_feature({
       }
       if (changes.warmup !== undefined) fields.warmup = changes.warmup ? 1 : 0;
       if (Object.keys(fields).length > 0) drizzle_of(database).update(workout_sets).set(fields).where(eq(workout_sets.id, id)).run();
-    },
-
-    delete_workout_set: (database: SqlDatabase, id: string): void => {
-      drizzle_of(database).delete(workout_sets).where(eq(workout_sets.id, id)).run();
     },
 
     // Runs the session's progressions against the targets the workout started with, rewrites the session's targets, and marks it finished; once only.
@@ -782,6 +766,14 @@ export const workouts_feature = define_feature({
 
     // Liftosaur's JSON backup or history CSV, every weight converted from its own unit.
   },
-  api: { ...exercise_entity.api, ...workouts_api },
+  api: {
+    ...exercise_entity.api,
+    ...program_entity.api,
+    ...program_session_entity.api,
+    ...workout_entity.api,
+    ...workout_exercise_entity.api,
+    ...workout_set_entity.api,
+    ...workouts_api,
+  },
   settings: settings_of(workout_setting_defaults),
 });

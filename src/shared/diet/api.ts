@@ -61,7 +61,6 @@ export const diet_api = {
       },
     ],
   },
-  delete_food: { description: "Deletes a food.", params: [{ name: "id", schema: id_of("food") }] },
   save_recipe: {
     description: "Adds a recipe, or replaces the one with the id given, ingredients and all. Gives back its id.",
     params: [
@@ -90,7 +89,6 @@ export const diet_api = {
       },
     ],
   },
-  delete_recipe: { description: "Deletes a recipe.", params: [{ name: "id", schema: id_of("recipe") }] },
   get_diary_day: {
     description:
       "One day's diary: each entry with its food or recipe, amount, meal and nutrients, the day's totals, each meal's totals with its share of the energy target in percent (in the order Settings lists the meals), and the targets in force, 0 meaning none; calories in kcal and the rest in grams.",
@@ -126,7 +124,6 @@ export const diet_api = {
       },
     ],
   },
-  remove_diary_entry: { description: "Removes a diary entry.", params: [{ name: "id", schema: id_of("diary entry") }] },
   move_diary_entry: {
     description: "Moves a diary entry to another meal.",
     params: [{ name: "id", schema: id_of("diary entry") }, { name: "meal", schema: text("The meal's id from the diet.meals setting, such as dinner.") }],
@@ -186,7 +183,6 @@ export const diet_api = {
       },
     ],
   },
-  remove_grocery_item: { description: "Removes a grocery line.", params: [{ name: "id", schema: id_of("grocery line") }] },
   clear_bought_groceries: { description: "Removes every grocery line marked bought. Gives back how many went.", params: [] },
   search_online_foods: {
     description: "Searches Open Food Facts and, with a key in Settings, USDA FoodData Central for foods with their nutrients, to save with save_food.",
