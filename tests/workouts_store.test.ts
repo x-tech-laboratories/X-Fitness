@@ -226,6 +226,24 @@ describe("workouts store", () => {
     expect(crunch_report.stats.total_volume).toBe(150);
   });
 
+  it("runs automatic progression on bodyweight exercises, adding weight from 0 kg", () => {
+    const { store } = open_methods();
+    const crunch = store.save_exercise({ name: "Weighted Crunch", measurement: "bodyweight" });
+    const program = store.save_program({ name: "Core" });
+    const session = store.save_program_session(program, {
+      name: "Abs",
+      entries: [
+        { exercise_id: crunch, sets: 2, reps: 15, weight: 0, progression: { type: "double", min_reps: 10, max_reps: 15, increment: 2.5 } },
+      ],
+    });
+    const workout_id = store.start_workout("2026-07-04", session, "2026-07-04T09:00:00Z");
+    const reports = store.finish_workout(workout_id, "2026-07-04T09:30:00Z");
+    expect(reports).toHaveLength(1);
+    expect(reports[0]!.outcome).toBe("increase");
+    expect(reports[0]!.to).toEqual({ reps: 10, weight: 2.5 });
+    expect(store.get_workout_library().programs[0]!.sessions[0]!.entries[0]).toMatchObject({ reps: 10, weight: 2.5 });
+  });
+
   it("logs sets: a new set copies the last, edits are saved, and a deleted exercise stays in the log", () => {
     const { store } = open_methods();
     const curl = store.save_exercise({ name: "Curl" });

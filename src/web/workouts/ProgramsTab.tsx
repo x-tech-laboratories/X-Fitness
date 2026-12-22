@@ -119,7 +119,7 @@ function entry_spec(library: WorkoutLibrary, units: ShownUnits): FormSpec<EntryR
           ...set_fields.map(target),
           { kind: "number", key: "rest", label: "Rest", unit: "s", min: 0, step: 15 },
           { kind: "choice", key: "progression_type", label: "Progression", options: progressions.map((item): [string, string] => [item.key, item.label]), on_pick: seed, hidden: (record) => !progressable(record) },
-          { kind: "computed", label: "Progression", text: () => "Weight & Reps only", hidden: (record) => !exercise_of(record) || progressable(record) },
+          { kind: "computed", label: "Progression", text: () => "Weight & Reps or Bodyweight only", hidden: (record) => !exercise_of(record) || progressable(record) },
           ...progression_keys.map(step),
           { kind: "text", key: "notes", label: "Notes", placeholder: "Notes…" },
         ],
