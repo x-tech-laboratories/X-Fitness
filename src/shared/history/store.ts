@@ -166,7 +166,14 @@ export function move_keep_days(database: SqlDatabase): void {
   database.prepare("DELETE FROM settings WHERE key = 'history.keep_days'").run();
 }
 
+const base_history = item_history_feature(item_kinds, {
+  item_id_description: "The item's id; for a body day, its date, and for a body goal, its key such as weight.",
+});
+
+// Each item kind's history, keyed by kind name, for cross-app item change feeds.
+export const history_by_kind = new Map(item_kinds.map((item, index) => [item.kind, base_history.histories[index]!]));
+
 export const history_feature = {
-  ...item_history_feature(item_kinds, { item_id_description: "The item's id; for a body day, its date, and for a body goal, its key such as weight." }),
+  ...base_history,
   on_open: move_keep_days,
 };

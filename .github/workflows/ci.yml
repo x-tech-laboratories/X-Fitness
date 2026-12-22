@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: x-tech-laboratories/X-App/.github/actions/app-ci@main
+        with:
+          extra-checks: descriptions
 
   # Builds the deployed package and the desktop app, so a dependency bump that breaks either fails here.
   nix:
