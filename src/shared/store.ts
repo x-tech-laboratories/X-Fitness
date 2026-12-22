@@ -13,6 +13,7 @@ import { body_feature } from "./body/store.ts";
 import { calculators_feature } from "./calculators/store.ts";
 import { diet_feature } from "./diet/store.ts";
 import { default_history_days, history_feature } from "./history/store.ts";
+import { items_feature } from "./items/store.ts";
 import { link_scheme } from "./schedule/reminders.ts";
 import { schedule_feature } from "./schedule/store.ts";
 import { common_settings, is_known_setting, settings_descriptions } from "./settings.ts";
@@ -62,6 +63,8 @@ export const app = define_app({
   history_days: default_history_days,
   link_scheme,
   local_mcp: { default_port: 3918 },
+  synced_theme: true,
+  security_headers: true,
   settings: common_settings,
   settings_descriptions,
   setting_key_example: "mass_unit",
@@ -69,7 +72,7 @@ export const app = define_app({
   upgrade_layout: { needed: has_old_versions, run: adopt_old_versions },
   // Formats from other programs, beside X-App's JSON and CSV.
   transfer_plugins: [liftosaur_plugin, strong_plugin, hevy_plugin],
-  features: [workouts_feature, diet_feature, body_feature, calculators_feature, schedule_feature, history_feature],
+  features: [workouts_feature, diet_feature, body_feature, calculators_feature, schedule_feature, history_feature, items_feature],
 });
 
 // ── Store ────────────────────────────────────────────────────────────────────
