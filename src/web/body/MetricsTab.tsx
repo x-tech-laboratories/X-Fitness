@@ -3,11 +3,11 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { useState } from "react";
 import { format_number } from "@x-tech-laboratories/x-app/units";
-import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
-import { Dialog, open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
-import { FormRow, RowActions, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { NumberField } from "@x-tech-laboratories/x-app/web/react/controls";
+import { open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { RowActions, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SpecDialog, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 import { DayStepper, use_day } from "@x-tech-laboratories/x-app/web/react/day";
@@ -57,32 +57,72 @@ function readings_text(metric: MetricSummary): string {
   return `${metric.readings} reading${metric.readings === 1 ? "" : "s"}, last taken ${metric.last_date}.`;
 }
 
+const metric_spec: FormSpec<Draft> = {
+  sections: [
+    {
+      heading: null,
+      fields: [
+        { kind: "text", key: "name", label: "Name" },
+        {
+          kind: "choice",
+          key: "kind",
+          label: "Measured in",
+          options: metric_kinds.map((kind): [MetricKind, string] => [kind.key, kind.label]),
+          on_pick: (draft, kind) => {
+            const next = kind as MetricKind;
+            const valid = roles_for(next).some(([key]) => key === draft.role);
+            return valid ? {} : { role: "" };
+          },
+        },
+        { kind: "text", key: "unit", label: "Unit", placeholder: "bpm, mmHg, ...", hidden: (draft) => draft.kind !== "custom" },
+        {
+          kind: "choice",
+          key: "role",
+          label: "Stands for",
+          options: (draft) => roles_for(draft.kind),
+          hidden: (draft) => roles_for(draft.kind).length < 2,
+          hint: "Body fat and girths shape the 3D body, and every role feeds the calculators; weight always does both. Skinfolds are shown in mm.",
+        },
+        {
+          kind: "custom",
+          label: "Where to pinch",
+          hidden: (draft) => !skinfold_of(draft.role),
+          draw: (draft) => {
+            const fold = skinfold_of(draft.role);
+            return fold ? <SkinfoldDiagram folds={[fold]} /> : null;
+          },
+        },
+        { kind: "notes", key: "comment", label: "Note", rows: 2 },
+      ],
+    },
+  ],
+};
+
 function MetricDialog({ metric, on_close }: { metric: BodyMetric | null; on_close: () => void }) {
-  const [draft, set_draft] = useState<Draft>(() => ({
+  const initial: Draft = {
     name: metric?.name ?? "",
     kind: metric?.kind ?? "weight",
     unit: metric?.unit ?? "",
     comment: metric?.comment ?? "",
     role: metric?.role ?? "",
-  }));
-  const update = (changes: Partial<Draft>) => set_draft((current) => ({ ...current, ...changes }));
-  const roles = roles_for(draft.kind);
-  const role = roles.some(([key]) => key === draft.role) ? draft.role : "";
+  };
   // The list is read afresh, so moving the metric from here shows at once.
-  const fold = skinfold_of(role);
   const metrics = use_data((api) => api.list_body_metrics());
   const list = metrics.data ?? [];
   const index = metric ? list.findIndex((each) => each.id === metric.id) : -1;
   const summary = list[index];
 
-  async function save(): Promise<void> {
+  async function save(draft: Draft): Promise<void> {
+    const roles = roles_for(draft.kind);
+    const role = roles.some(([key]) => key === draft.role) ? draft.role : "";
     if (await succeeds(() => calls().save_body_metric({ id: metric?.id, name: draft.name, kind: draft.kind, unit: draft.unit, comment: draft.comment, role }))) on_close();
   }
 
   return (
-    <Dialog
+    <SpecDialog
       title={metric ? `Edit ${metric.name}` : "Add metric"}
       subtitle={summary ? readings_text(summary) : undefined}
+      wide={false}
       actions={
         summary && (
           <>
@@ -98,30 +138,12 @@ function MetricDialog({ metric, on_close }: { metric: BodyMetric | null; on_clos
           </button>
         )
       }
-      on_close={on_close}
-      form={{ on_submit: (event) => { event.preventDefault(); void save(); }, submit_label: "Save", submit_disabled: !draft.name.trim() }}
-    >
-      <FormRow label="Name" id="body-metric-name">
-        <input id="body-metric-name" type="text" required value={draft.name} onChange={(event) => update({ name: event.currentTarget.value })} />
-      </FormRow>
-      <FormRow label="Measured in" id="body-metric-kind">
-        <Select label="Measured in" bare options={metric_kinds.map((kind): [MetricKind, string] => [kind.key, kind.label])} value={draft.kind} on_change={(kind) => update({ kind })} />
-      </FormRow>
-      <FormRow label="Unit" id="body-metric-unit" hidden={draft.kind !== "custom"}>
-        <input id="body-metric-unit" type="text" placeholder="bpm, mmHg, ..." value={draft.unit} onChange={(event) => update({ unit: event.currentTarget.value })} />
-      </FormRow>
-      <FormRow label="Stands for" id="body-metric-role" hidden={roles.length < 2} hint="Body fat and girths shape the 3D body, and every role feeds the calculators; weight always does both. Skinfolds are shown in mm.">
-        <Select label="Stands for" bare options={roles} value={role} on_change={(value) => update({ role: value })} />
-      </FormRow>
-      {fold && (
-        <FormRow label="Where to pinch" id="body-metric-where">
-          <SkinfoldDiagram folds={[fold]} />
-        </FormRow>
-      )}
-      <FormRow label="Note" id="body-metric-note">
-        <textarea id="body-metric-note" rows={2} value={draft.comment} onChange={(event) => update({ comment: event.currentTarget.value })} />
-      </FormRow>
-    </Dialog>
+      spec={metric_spec}
+      initial={initial}
+      can_save={(draft) => draft.name.trim() !== ""}
+      on_save={save}
+      on_cancel={on_close}
+    />
   );
 }
 

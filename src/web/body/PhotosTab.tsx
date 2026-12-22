@@ -8,8 +8,9 @@ import { today } from "@x-tech-laboratories/x-app/dates";
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
 import { shrink_picture } from "@x-tech-laboratories/x-app/web/pictures";
 import { Segmented, Select } from "@x-tech-laboratories/x-app/web/react/controls";
-import { Dialog, open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
-import { FormRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SpecDialog, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 import { MediaGrid, MediaTile } from "@x-tech-laboratories/x-app/web/react/media";
 import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
 import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
@@ -67,18 +68,34 @@ interface PhotoDialogProps {
   on_close: () => void;
 }
 
+function photo_spec(picture: string | undefined): FormSpec<Draft> {
+  return {
+    sections: [
+      {
+        heading: null,
+        fields: [
+          {
+            kind: "custom",
+            draw: (draft) => (picture ? <img className="body-photo-whole" src={picture} alt={photo_name(draft)} /> : <p className="muted">Loading…</p>),
+          },
+          { kind: "date", key: "date", label: "Day" },
+          { kind: "choice", key: "pose", label: "Pose", options: photo_poses.map((pose): [PhotoPose, string] => [pose.key, pose.label]) },
+          { kind: "notes", key: "comment", label: "Note", rows: 2 },
+        ],
+      },
+    ],
+  };
+}
+
 function PhotoDialog({ id, taken, start, on_close }: PhotoDialogProps) {
   const stored = use_data((api) => (id ? api.get_body_photo(id) : Promise.resolve(null)), [id]);
-  // The fields as changed here, or null while they are still the stored photo's.
-  const [draft, set_draft] = useState<Draft | null>(start ?? null);
   const photo = stored.data;
-  const shown = draft ?? (photo ? { date: photo.date, pose: photo.pose, comment: photo.comment } : null);
-  const change = (changes: Partial<Draft>) => shown && set_draft({ ...shown, ...changes });
+  const initial = start ?? (photo ? { date: photo.date, pose: photo.pose, comment: photo.comment } : null);
   const picture = taken?.picture ?? photo?.picture;
+  if (!initial) return null;
 
-  async function save(): Promise<void> {
-    if (!shown) return;
-    if (await succeeds(() => calls().save_body_photo({ id: id ?? undefined, ...shown, ...taken }))) on_close();
+  async function save(draft: Draft): Promise<void> {
+    if (await succeeds(() => calls().save_body_photo({ id: id ?? undefined, ...draft, ...taken }))) on_close();
   }
 
   function remove(): void {
@@ -89,7 +106,7 @@ function PhotoDialog({ id, taken, start, on_close }: PhotoDialogProps) {
   }
 
   return (
-    <Dialog
+    <SpecDialog
       title={id ? "Progress photo" : "Add photo"}
       subtitle={photo ? photo_name(photo) : undefined}
       wide
@@ -101,24 +118,12 @@ function PhotoDialog({ id, taken, start, on_close }: PhotoDialogProps) {
           </button>
         )
       }
-      on_close={on_close}
-      form={{ on_submit: (event) => { event.preventDefault(); void save(); }, submit_label: "Save", submit_disabled: !shown?.date }}
-    >
-      {picture ? <img className="body-photo-whole" src={picture} alt={shown ? photo_name(shown) : "The photo"} /> : <p className="muted">Loading…</p>}
-      {shown && (
-        <>
-          <FormRow label="Day" id="body-photo-day">
-            <input id="body-photo-day" type="date" required value={shown.date} onChange={(event) => event.currentTarget.value && change({ date: event.currentTarget.value })} />
-          </FormRow>
-          <FormRow label="Pose" id="body-photo-pose">
-            <Select label="Pose" bare options={photo_poses.map((pose): [PhotoPose, string] => [pose.key, pose.label])} value={shown.pose} on_change={(pose) => change({ pose })} />
-          </FormRow>
-          <FormRow label="Note" id="body-photo-note">
-            <textarea id="body-photo-note" rows={2} value={shown.comment} onChange={(event) => change({ comment: event.currentTarget.value })} />
-          </FormRow>
-        </>
-      )}
-    </Dialog>
+      spec={photo_spec(picture)}
+      initial={initial}
+      can_save={(draft) => Boolean(draft.date)}
+      on_save={save}
+      on_cancel={on_close}
+    />
   );
 }
 

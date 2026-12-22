@@ -4,7 +4,8 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useMemo, useState } from "react";
-import { SpecDialog, SpecRecords, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
+import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SpecForm, SpecRecords, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
 import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
@@ -107,7 +108,7 @@ function exercise_spec(library: WorkoutLibrary): FormSpec<ExerciseRecord> {
   };
 }
 
-export function ExerciseDialog({ initial, library, on_close }: { initial: Exercise | null; library: WorkoutLibrary; on_close: () => void }) {
+export function ExerciseForm({ initial, library, on_close }: { initial: Exercise | null; library: WorkoutLibrary; on_close: () => void }) {
   const stored = use_data((api) => (initial ? api.get_exercise_picture(initial.id) : Promise.resolve("")), [initial?.id]);
   const spec = useMemo(() => exercise_spec(library), [library]);
   // The form opens once the stored picture is in, so it starts from it.
@@ -119,14 +120,20 @@ export function ExerciseDialog({ initial, library, on_close }: { initial: Exerci
   }
 
   return (
-    <SpecDialog
-      title={initial ? `Edit ${initial.name}` : "Add exercise"}
-      spec={spec}
-      initial={{ ...(initial ?? blank_exercise()), picture: start_picture, fetching: false }}
-      can_save={(record) => record.name.trim() !== "" && !record.fetching}
-      on_save={save}
-      on_cancel={on_close}
-    />
+    <div className="stack tight">
+      <PageHeading
+        level={2}
+        title={initial ? `Edit ${initial.name}` : "Add exercise"}
+        actions={initial ? <HistoryButton kind="exercise" item_id={initial.id} name={initial.name} /> : undefined}
+      />
+      <SpecForm
+        spec={spec}
+        initial={{ ...(initial ?? blank_exercise()), picture: start_picture, fetching: false }}
+        can_save={(record) => record.name.trim() !== "" && !record.fetching}
+        on_save={save}
+        on_cancel={on_close}
+      />
+    </div>
   );
 }
 
@@ -200,21 +207,24 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
 
   return (
     <>
-      <SpecRecords<LibraryExercise>
-        {...entity_words(exercise_entity)}
-        columns={columns}
-        rows={library.exercises}
-        row_key={(exercise) => exercise.id}
-        row_label={(exercise) => exercise.name}
-        // The exercise's own dialog looks it up in wger and loads its picture after it opens, which a form spec cannot hold.
-        dialog={(exercise, close_dialog) => <ExerciseDialog key={exercise?.id ?? "new"} initial={exercise} library={library} on_close={close_dialog} />}
-        row_actions={(exercise) => <HistoryButton kind="exercise" item_id={exercise.id} name={exercise.name} />}
-        on_remove={remove}
-        search
-        grid={grid}
-        wrap_class="workouts-exercise-grid"
-      />
-      {editing && <ExerciseDialog key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} library={library} on_close={close} />}
+      <div hidden={Boolean(editing)}>
+        <SpecRecords<LibraryExercise>
+          {...entity_words(exercise_entity)}
+          columns={columns}
+          rows={library.exercises}
+          row_key={(exercise) => exercise.id}
+          row_label={(exercise) => exercise.name}
+          edit_mode="inline"
+          // The exercise's own form looks it up in wger and loads its picture before drawing.
+          editor={(exercise, close_editor) => <ExerciseForm key={exercise?.id ?? "new"} initial={exercise} library={library} on_close={close_editor} />}
+          row_actions={(exercise) => <HistoryButton kind="exercise" item_id={exercise.id} name={exercise.name} />}
+          on_remove={remove}
+          search
+          grid={grid}
+          wrap_class="workouts-exercise-grid"
+        />
+      </div>
+      {editing && <ExerciseForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} library={library} on_close={close} />}
     </>
   );
 }

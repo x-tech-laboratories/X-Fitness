@@ -3,17 +3,17 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
 import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
 import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
-import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
-import { SpecForm, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
+import { SpecForm, SpecRecords, type ColumnSpec, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
-import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { entity_words } from "@x-tech-laboratories/x-app/web/react/entity_views";
 
 import type { PlacedCategory } from "../../shared/category_tree.ts";
+import { food_entity } from "../../shared/diet/entities.ts";
 import { food_label, food_unit_problems, normalize_food, nutrients, serving_unit, type Food, type NutrientInfo, type Portion } from "../../shared/diet/model.ts";
 import type { LookupResult } from "../../shared/diet/lookup.ts";
 import type { DietData } from "../../shared/diet/store.ts";
@@ -132,64 +132,50 @@ export function FoodForm({ initial, data, energy, shown, on_done }: FoodFormProp
 // Fixed widths for the short columns leave the rest of the fitted table to the text, so the actions always stay in view.
 const number_width = 90;
 
-function food_columns(energy: EnergyUnit, categories: PlacedCategory[], on_edit: (food: Food) => void, on_delete: (food: Food) => void): TableColumn<Food>[] {
-  const nutrient = (index: number): TableColumn<Food> => {
+function food_columns(energy: EnergyUnit, categories: PlacedCategory[]): ColumnSpec<Food>[] {
+  const nutrient = (index: number): ColumnSpec<Food> => {
     const info = nutrients[index]!;
-    return { label: info.label, id: info.key, class: "number", width: number_width, cell: (food) => format_nutrient(info, food.nutrients[info.key], energy), sort: (food) => food.nutrients[info.key] };
+    return { kind: "computed", label: info.label, id: info.key, align: "right", width: number_width, text: (food) => format_nutrient(info, food.nutrients[info.key], energy) };
   };
   const categories_text = (food: Food) => category_paths_text(food.categories, categories);
   return [
-    { label: "Name", id: "name", hideable: false, cell: (food) => food.name, sort: (food) => food.name.toLowerCase() },
-    { label: "Brand", id: "brand", cell: (food) => food.brand, sort: (food) => food.brand.toLowerCase() },
-    { label: "Comment", id: "comment", cell: (food) => food.comment, sort: (food) => food.comment.toLowerCase() },
+    { kind: "text", key: "name", label: "Name", id: "name" },
+    { kind: "text", key: "brand", label: "Brand", id: "brand" },
+    { kind: "text", key: "comment", label: "Comment", id: "comment" },
     // The text names each category by its path, so the table's search, filter and Group by work on categories.
-    { label: "Categories", id: "categories", cell: (food) => <CategoryPaths ids={food.categories} categories={categories} />, text: categories_text, tree_paths: (food) => category_tree_paths(food.categories, categories), sort: (food) => categories_text(food).toLowerCase() },
-    { label: "Serving", id: "serving", width: number_width, cell: (food) => `${format_amount(food.serving_size)} ${food.serving_unit}`, sort: (food) => food.serving_size },
+    { kind: "computed", label: "Categories", id: "categories", cell: (food) => <CategoryPaths ids={food.categories} categories={categories} />, text: categories_text, tree_paths: (food) => category_tree_paths(food.categories, categories) },
+    { kind: "computed", label: "Serving", id: "serving", width: number_width, text: (food) => `${format_amount(food.serving_size)} ${food.serving_unit}` },
     nutrient(0),
     nutrient(1),
     nutrient(2),
     nutrient(3),
-    row_actions_column<Food>({
-      name: food_label,
-      edit: on_edit,
-      history: (food) => <HistoryButton kind="food" item_id={food.id} name={food_label(food)} />,
-      remove: on_delete,
-      width: 150,
-      hideable: false,
-    }),
   ];
 }
 
 export function FoodsTab({ data, energy, shown }: { data: DietData; energy: EnergyUnit; shown: NutrientInfo[] }) {
-  const [editing, set_editing] = useState<Food | "new" | null>(null);
   const [hidden, set_hidden] = use_pref("x-fitness-diet-food-hidden-columns", ["comment"], (value): value is string[] => Array.isArray(value) && value.every((id) => typeof id === "string"));
 
-  const columns = useMemo(
-    () =>
-      food_columns(energy, data.categories, set_editing, (food) =>
-        confirm_delete("Delete food", `Delete ${food_label(food)}? Recipes and diary entries that use it will show it as deleted.`, () => attempt_value(() => calls().delete_food(food.id))),
-      ),
-    [energy, data.categories],
-  );
-
-  if (editing) return <FoodForm initial={editing === "new" ? null : editing} data={data} energy={energy} shown={shown} on_done={() => set_editing(null)} />;
+  const columns = useMemo(() => food_columns(energy, data.categories), [energy, data.categories]);
 
   return (
     <div className="stack tight">
-      <DataTable
-        caption="Foods"
+      <SpecRecords<Food>
+        {...entity_words(food_entity)}
         columns={columns}
         rows={data.foods}
         row_key={(food) => food.id}
         row_label={food_label}
+        edit_mode="inline"
+        editor={(food, close) => <FoodForm initial={food} data={data} energy={energy} shown={shown} on_done={close} />}
+        row_actions={(food) => <HistoryButton kind="food" item_id={food.id} name={food_label(food)} />}
+        on_remove={(food) =>
+          confirm_delete("Delete food", `Delete ${food_label(food)}? Recipes and diary entries that use it will show it as deleted.`, () => attempt_value(() => calls().delete_food(food.id)))
+        }
         search
-        on_add={() => set_editing("new")}
-        add_label="Add food"
         hidden_columns={hidden}
         on_hidden_columns_change={set_hidden}
         wrap_class="fit"
       />
-      {data.foods.length === 0 && <Empty title="No foods yet." />}
     </div>
   );
 }
