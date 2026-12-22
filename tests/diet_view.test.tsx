@@ -236,7 +236,7 @@ describe("diet foods and recipes", () => {
     show(["foods"]);
     fireEvent.click(await screen.findByRole("button", { name: "Delete Oats (Quaker)" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
-    expect(await screen.findByText("No foods yet.")).toBeTruthy();
+    expect(await screen.findByText("No foods yet")).toBeTruthy();
   });
 });
 
@@ -305,7 +305,7 @@ describe("diet grocery, categories and units", () => {
     expect(screen.queryByRole("columnheader", { name: "Comment" })).toBeNull();
     const foods = screen.getByRole("table");
     expect(foods.parentElement!.classList.contains("fit")).toBe(true);
-    expect(within(foods).getAllByRole("columnheader").at(-1)!.style.width).toBe("150px");
+    expect(within(foods).getAllByRole("columnheader").at(-1)!.style.width).toBe("132px");
 
     cleanup();
     show(["grocery"]);

@@ -3,14 +3,15 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { EnergyUnit } from "@x-tech-laboratories/x-app/units";
 import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
-import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
-import { SpecForm, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
+import { SpecForm, SpecRecords, type ColumnSpec, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
-import { confirm_delete, row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
+import { entity_words } from "@x-tech-laboratories/x-app/web/react/entity_views";
+
+import { recipe_entity } from "../../shared/diet/entities.ts";
 
 import { by_id, food_label, food_units, normalize_recipe, nutrients, recipe_nutrients_per_serving, serving_unit, type FoodsById, type Ingredient, type Nutrients, type Recipe } from "../../shared/diet/model.ts";
 import type { DietData } from "../../shared/diet/store.ts";
@@ -105,37 +106,39 @@ export function RecipeForm({ initial, data, energy, on_done }: { initial: Recipe
 // ── Tab ──────────────────────────────────────────────────────────────────────
 
 export function RecipesTab({ data, energy }: { data: DietData; energy: EnergyUnit }) {
-  const [editing, set_editing] = useState<Recipe | "new" | null>(null);
   const foods = useMemo(() => by_id(data.foods), [data.foods]);
 
-  const columns = useMemo((): TableColumn<Recipe>[] => {
+  const columns = useMemo((): ColumnSpec<Recipe>[] => {
     const per_serving = (recipe: Recipe) => recipe_nutrients_per_serving(recipe, foods);
     const [energy_info, protein_info] = [nutrients[0]!, nutrients[1]!];
     const categories_text = (recipe: Recipe) => category_paths_text(recipe.categories, data.categories);
     return [
-      { label: "Name", id: "name", cell: (recipe) => recipe.name, sort: (recipe) => recipe.name.toLowerCase() },
-      { label: "Comment", id: "comment", cell: (recipe) => recipe.comment, sort: (recipe) => recipe.comment.toLowerCase() },
+      { kind: "text", key: "name", label: "Name", id: "name" },
+      { kind: "text", key: "comment", label: "Comment", id: "comment" },
       // The text names each category by its path, so the table's search, filter and Group by work on categories.
-      { label: "Categories", id: "categories", cell: (recipe) => <CategoryPaths ids={recipe.categories} categories={data.categories} />, text: categories_text, tree_paths: (recipe) => category_tree_paths(recipe.categories, data.categories), sort: (recipe) => categories_text(recipe).toLowerCase() },
-      { label: "Servings", id: "servings", cell: (recipe) => `${format_amount(recipe.servings)} ${recipe.serving_unit}`, sort: (recipe) => recipe.servings },
-      { label: "Calories / serving", id: "calories", class: "number", cell: (recipe) => format_nutrient(energy_info, per_serving(recipe).calories, energy), sort: (recipe) => per_serving(recipe).calories },
-      { label: "Protein / serving", id: "protein", class: "number", cell: (recipe) => format_nutrient(protein_info, per_serving(recipe).protein, energy), sort: (recipe) => per_serving(recipe).protein },
-      row_actions_column<Recipe>({
-        name: (recipe) => recipe.name,
-        edit: set_editing,
-        history: (recipe) => <HistoryButton kind="recipe" item_id={recipe.id} name={recipe.name} />,
-        remove: (recipe) => confirm_delete("Delete recipe", `Delete ${recipe.name}? Diary entries that use it will show it as deleted.`, () => attempt_value(() => calls().delete_recipe(recipe.id))),
-        width: 150,
-      }),
+      { kind: "computed", label: "Categories", id: "categories", cell: (recipe) => <CategoryPaths ids={recipe.categories} categories={data.categories} />, text: categories_text, tree_paths: (recipe) => category_tree_paths(recipe.categories, data.categories) },
+      { kind: "computed", label: "Servings", id: "servings", text: (recipe) => `${format_amount(recipe.servings)} ${recipe.serving_unit}` },
+      { kind: "computed", label: "Calories / serving", id: "calories", align: "right", text: (recipe) => format_nutrient(energy_info, per_serving(recipe).calories, energy) },
+      { kind: "computed", label: "Protein / serving", id: "protein", align: "right", text: (recipe) => format_nutrient(protein_info, per_serving(recipe).protein, energy) },
     ];
   }, [foods, energy, data.categories]);
 
-  if (editing) return <RecipeForm initial={editing === "new" ? null : editing} data={data} energy={energy} on_done={() => set_editing(null)} />;
-
   return (
     <div className="stack tight">
-      <DataTable caption="Recipes" columns={columns} rows={data.recipes} row_key={(recipe) => recipe.id} row_label={(recipe) => recipe.name} search on_add={() => set_editing("new")} add_label="Add recipe" />
-      {data.recipes.length === 0 && <Empty title="No recipes yet." />}
+      <SpecRecords<Recipe>
+        {...entity_words(recipe_entity)}
+        columns={columns}
+        rows={data.recipes}
+        row_key={(recipe) => recipe.id}
+        row_label={(recipe) => recipe.name}
+        edit_mode="inline"
+        editor={(recipe, close) => <RecipeForm initial={recipe} data={data} energy={energy} on_done={close} />}
+        row_actions={(recipe) => <HistoryButton kind="recipe" item_id={recipe.id} name={recipe.name} />}
+        on_remove={(recipe) =>
+          confirm_delete("Delete recipe", `Delete ${recipe.name}? Diary entries that use it will show it as deleted.`, () => attempt_value(() => calls().delete_recipe(recipe.id)))
+        }
+        search
+      />
     </div>
   );
 }
