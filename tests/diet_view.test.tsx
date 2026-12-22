@@ -255,8 +255,10 @@ describe("diet grocery, categories and units", () => {
 
     fireEvent.click(await screen.findByRole("checkbox", { name: "Oats bought" }));
     fireEvent.click(await screen.findByRole("button", { name: "Clear checked (1)" }));
-    expect(await screen.findByText("No grocery items yet")).toBeTruthy();
-    expect(methods.get_diet().grocery).toEqual([]);
+    await waitFor(() => expect((screen.getByRole("checkbox", { name: "Oats bought" }) as HTMLInputElement).checked).toBe(false));
+    expect((screen.getByRole("button", { name: "Clear checked (0)" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(methods.get_diet().grocery).toHaveLength(1);
+    expect(methods.get_diet().grocery[0]!.done).toBe(false);
   });
 
   it("shows categories as a folding tree, adds one inside, renames them, drags one into another, and refuses to delete a unit in use", async () => {

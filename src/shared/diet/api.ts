@@ -183,7 +183,7 @@ export const diet_api = {
       },
     ],
   },
-  clear_bought_groceries: { description: "Removes every grocery line marked bought. Gives back how many went.", params: [] },
+  clear_bought_groceries: { description: "Unchecks every grocery line marked bought, keeping the lines on the list. Gives back how many were unchecked.", params: [] },
   search_online_foods: {
     description: "Searches Open Food Facts and, with a key in Settings, USDA FoodData Central for foods with their nutrients, to save with save_food.",
     params: [{ name: "query", schema: text("A food's name.") }],
