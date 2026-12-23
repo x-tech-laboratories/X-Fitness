@@ -23,7 +23,7 @@ describe("store", () => {
   it("takes a database from before X-Libs owners, its body step counted as the two it became, and keeps its data", () => {
     const database = new DatabaseSync(":memory:");
     const old_steps: Record<string, number> = { settings: 1, workouts: 1, diet: 1, body: 2 };
-    for (const feature of features) migrate(database, feature.migrations.slice(0, old_steps[feature.id]), { owner: feature.id });
+    for (const feature of features) migrate(database, feature.migrations.slice(0, old_steps[feature.id] ?? 0), { owner: feature.id });
     database.exec("DROP TABLE schema_versions");
     database.exec("CREATE TABLE schema_versions (feature TEXT PRIMARY KEY, version INTEGER NOT NULL)");
     database.exec("INSERT INTO schema_versions VALUES ('settings', 1), ('workouts', 1), ('diet', 1), ('body', 1)");
