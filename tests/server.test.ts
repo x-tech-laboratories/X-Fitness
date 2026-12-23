@@ -148,8 +148,9 @@ describe("server", () => {
     expect((listed.tools as { name: string }[]).map((tool) => tool.name).sort()).toEqual(["run_read_tool", "run_tool", "search_tools"]);
     const searched = await mcp("tools/call", { name: "search_tools", arguments: {} });
     const tools = (JSON.parse((searched.content as { text: string }[])[0]!.text) as { tools: { name: string; reads_only: boolean }[] }).tools;
-    // X-App serves its own backup calls next to the app's.
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, "create_backup", "get_backup_schedule", "list_backups", "list_added_plugins"].sort());
+    // X-App serves its own backup calls next to the app's; changing what a device may do is the page's alone.
+    const page_only = ["set_device_template", "set_device_grant", "remove_device_grant", "unlist_device"];
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names.filter((name) => !page_only.includes(name)), "create_backup", "get_backup_schedule", "list_backups", "list_added_plugins"].sort());
     expect(tools.find((tool) => tool.name === "list_workouts")!.reads_only).toBe(true);
     expect(tools.find((tool) => tool.name === "start_workout")!.reads_only).toBe(false);
 
