@@ -2,6 +2,8 @@
 
 <a href="https://liberapay.com/BeatLink/donate"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg"></a> <a href="https://ko-fi.com/I4V52ANK6N"><img alt="Support me on Ko-fi" src="https://ko-fi.com/img/githubbutton_sm.svg"></a>
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x-tech-laboratories/X-Fitness"><img alt="Get it on Obtainium" src="https://x-tech-laboratories.github.io/obtainium.png" height="48"></a>
+
 Workouts, diet, and body measurements in one self-hosted app. Runs on the desktop, in a browser, and on Android. Every copy works offline and syncs directly with your other paired devices.
 
 Built on [X-App](https://github.com/x-tech-laboratories/X-App) and styled with Halon.
