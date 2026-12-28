@@ -57,5 +57,13 @@
       "src/web/main.tsx": 1
     }
   },
-  "tree": {}
+  "tree": {
+    "docs/screenshots": {
+      "docs/": 1,
+      "README.md": 1
+    },
+    "layout/files": {
+      "src/app.ts": 1
+    }
+  }
 }

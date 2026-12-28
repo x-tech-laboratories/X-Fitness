@@ -93,7 +93,7 @@ describe("the daemon process", () => {
   });
 
   it("keeps the desktop's own settings in desktop.json", async () => {
-    expect(await call(`${paths.daemon}get_desktop_settings`)).toEqual({ show_tray_icon: true, keep_running_in_background: true, start_at_login: true });
+    expect(await call(`${paths.daemon}get_desktop_settings`)).toEqual({ show_tray_icon: true, keep_running_in_background: true, start_at_login: true, start_in_tray: false });
     await call(`${paths.daemon}set_desktop_setting`, ["start_at_login", false]);
     expect(((await call(`${paths.daemon}get_desktop_settings`)) as Record<string, boolean>).start_at_login).toBe(false);
     expect(JSON.parse(readFileSync(join(folder, "desktop.json"), "utf8")).start_at_login).toBe(false);
