@@ -80,7 +80,7 @@ export function UnitsTab({ data }: { data: DietData }) {
   return (
     <div className="stack tight">
       <AddNameForm label="New unit" button="Add unit" class_name="toolbar diet-log" on_add={(name) => succeeds(() => calls().add_unit(name))} />
-      {data.units.length === 0 ? <Empty title="No units yet." /> : <DataTable caption="Units" columns={columns} rows={unit_rows} row_key={(unit) => unit.name} />}
+      {data.units.length === 0 ? <Empty title="No units yet." /> : <DataTable caption="Units" columns={columns} rows={unit_rows} row_key={(unit) => unit.name} column_hiding={false} />}
       <p className="muted small">
         {"Renaming updates every food, recipe and grocery line using the unit. Renaming onto an existing unit merges the two. A unit still in use cannot be deleted: rename it onto another unit first, which moves everything over."}
       </p>

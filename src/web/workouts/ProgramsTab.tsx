@@ -202,7 +202,7 @@ export function SessionDialog({ program, initial, library, units, default_rest, 
     if (await succeeds(() => calls().save_program_session(program.id, { ...session, entries, id: session.id || undefined }))) on_close();
   }
 
-  return <SpecDialog title={initial ? `Edit ${initial.name}` : "Add Session"} subtitle={program.name} spec={spec} initial={flat} can_save={(session) => session.name.trim() !== ""} on_save={save} on_cancel={on_close} />;
+  return <SpecDialog title={initial ? `Edit ${initial.name}` : "Add session"} subtitle={program.name} spec={spec} initial={flat} can_save={(session) => session.name.trim() !== ""} on_save={save} on_cancel={on_close} />;
 }
 
 // ── Tab ──────────────────────────────────────────────────────────────────────
@@ -211,10 +211,10 @@ export function SessionDialog({ program, initial, library, units, default_rest, 
 function plan_line(entry: SessionEntry, exercise: Exercise, units: ShownUnits): string {
   const targets = measurement_of(exercise.measurement)
     .fields.filter((field) => entry[field] > 0)
-    .map((field) => format_field(field, entry[field], units))
+    .map((field) => format_field(field, entry[field], units).replace(" ", "\u00a0"))
     .join(" × ");
   const sets_text = (entry.warmup_sets ?? 0) > 0 ? `${format_number(entry.warmup_sets!)}W + ${format_number(entry.sets)}` : format_number(entry.sets);
-  return [`${sets_text} × ${exercise.name}${targets ? ` — ${targets}` : ""}`, entry.rest > 0 ? `${format_number(entry.rest)}s rest` : "", entry.notes].filter(Boolean).join(" · ");
+  return [`${sets_text} × ${exercise.name}${targets ? ` — ${targets}` : ""}`, entry.rest > 0 ? `${format_rest(entry.rest)} rest` : "", entry.notes].filter(Boolean).join(" · ");
 }
 
 interface ProgramsTabProps {
@@ -243,7 +243,7 @@ export function ProgramsTab({ library, units, default_rest }: ProgramsTabProps) 
 
   return (
     <>
-      <AddNameForm label="New program" button="Add Program" on_add={(name) => succeeds(() => calls().save_program({ name }))} />
+      <AddNameForm label="New program" button="Add program" on_add={(name) => succeeds(() => calls().save_program({ name }))} />
       {library.programs.length === 0 && <Empty title="No programs yet." hint="A program groups the sessions of a training block, such as Push, Pull and Legs." />}
       <Stack>
         {library.programs.map((program) => (
@@ -254,7 +254,7 @@ export function ProgramsTab({ library, units, default_rest }: ProgramsTabProps) 
               <>
                 <span className="muted small">{`${program.sessions.length} session(s)`}</span>
                 <button type="button" onClick={() => set_editing({ program, session: null })}>
-                  {"Add Session"}
+                  {"Add session"}
                 </button>
                 <button type="button" onClick={() => rename.start(program)} aria-label={`Rename ${program.name}`}>
                   {"Rename"}
@@ -281,7 +281,7 @@ export function ProgramsTab({ library, units, default_rest }: ProgramsTabProps) 
                   <div className="spread-row">
                     <span className="inline-row">
                       <button type="button" className="accent solid" onClick={() => void start(session)} aria-label={`Start ${session.name} today`}>
-                        {"Start Today"}
+                        {"Start today"}
                       </button>
                       <button type="button" onClick={() => set_editing({ program, session })} aria-label={`Edit ${session.name}`}>
                         {"Edit"}

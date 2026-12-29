@@ -325,7 +325,7 @@ function ShapeView({ shape, units, saved_looks, playing, on_date, on_play }: Sha
         <p className="muted">{"Loading the body…"}</p>
       )}
       {now && now.lines.length > 0 ? (
-        <DataTable caption="Readings the body is shaped to" columns={columns} rows={now.lines.map((line) => ({ ...line, other: other_of(line, other), units }))} row_key={(row) => row.name} />
+        <DataTable caption="Readings the body is shaped to" columns={columns} rows={now.lines.map((line) => ({ ...line, other: other_of(line, other), units }))} row_key={(row) => row.name} column_hiding={false} />
       ) : (
         <Empty title="No readings shape the body yet." hint="Log weight, body fat or girths, and pick what each metric shapes under Metrics." />
       )}

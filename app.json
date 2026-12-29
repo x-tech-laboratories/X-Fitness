@@ -22,24 +22,24 @@
       "opens": "overview"
     },
     {
-      "id": "2-history",
+      "id": "2-goals",
+      "label": "Goals",
+      "opens": "goals"
+    },
+    {
+      "id": "3-calculators",
+      "label": "Calculators",
+      "opens": "calculators"
+    },
+    {
+      "id": "4-history",
       "label": "History",
       "opens": "history"
     },
     {
-      "id": "3-diet",
+      "id": "5-diet",
       "label": "Diet",
       "opens": "diet"
-    },
-    {
-      "id": "4-workouts",
-      "label": "Workouts",
-      "opens": "workouts"
-    },
-    {
-      "id": "5-body",
-      "label": "Body",
-      "opens": "body"
     }
   ]
 }

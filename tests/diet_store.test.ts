@@ -175,7 +175,7 @@ describe("diet store", () => {
     const targets = methods.get_diet_targets();
     expect(targets).toMatchObject({ label: "US Nutrition Facts", targets_preset: "EU Reference Intakes" });
     const of = (key: string) => targets.nutrients.find((item) => item.key === key)!;
-    expect(of("protein")).toMatchObject({ unit: "g", target: 140, preset_target: 50, source: "plan", shown: true, goal: false });
+    expect(of("protein")).toMatchObject({ unit: "g", target: 140, preset_target: 50, source: "plan", shown: true, goal: true });
     expect(of("iron")).toMatchObject({ target: 0.02, source: "hand", shown: true, goal: true });
     expect(of("calories")).toMatchObject({ unit: "kcal", target: 2000, source: "preset" });
     expect(of("magnesium")).toMatchObject({ shown: false, source: "preset" });

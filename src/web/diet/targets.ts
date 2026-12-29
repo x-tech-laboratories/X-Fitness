@@ -23,12 +23,13 @@ export function target_meters(totals: Nutrients, settings: Record<string, unknow
   return infos.map((info) => {
     const value = totals[info.key];
     const progress = target_progress(value, target_of(settings, info.key), info.goal);
+    const met_goal = progress.target !== null && info.goal === true && value >= progress.target;
     return {
       label: info.label,
       href: null,
       value_text: `${against_target(info, value, settings, energy)}${progress.target === null ? "" : ` · ${Math.round((value / progress.target) * 100)}%`}${progress.over ? " · over" : ""}`,
       percent: progress.percent,
-      color: progress.over ? "var(--status-danger)" : "var(--accent)",
+      color: progress.over ? "var(--status-danger)" : met_goal ? "var(--status-success)" : "var(--accent)",
       marks: [],
       title: progress.target === null ? "No target" : progress.over ? `Over the ${shown_unit(info, energy)} target` : null,
     };

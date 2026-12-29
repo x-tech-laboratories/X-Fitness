@@ -51,7 +51,7 @@ export function WorkoutsView({ parts }: { parts: string[] }) {
 
   return (
     <>
-      <PageHeading title={page.label} />
+      <PageHeading title={tab === "reports" ? "Workout Reports" : tab === "categories" ? "Workout Categories" : page.label} />
       <Loaded resource={library}>
         {(data) => (
           <Loaded resource={settings}>

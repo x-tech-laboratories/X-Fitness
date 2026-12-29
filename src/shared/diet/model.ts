@@ -131,10 +131,10 @@ const goal = { goal: true } as const;
 // In the order the page lists them, the first four being energy and the macros.
 export const nutrients: NutrientInfo[] = [
   nutrient("calories", "Calories", "energy", "macros"),
-  nutrient("protein", "Protein", "g", "macros"),
+  nutrient("protein", "Protein", "g", "macros", goal),
   nutrient("carbs", "Carbs", "g", "macros"),
   nutrient("fat", "Fat", "g", "macros"),
-  nutrient("fiber", "Fiber", "g", "carbs"),
+  nutrient("fiber", "Fiber", "g", "carbs", goal),
   nutrient("soluble_fiber", "Soluble Fiber", "g", "carbs", goal),
   nutrient("insoluble_fiber", "Insoluble Fiber", "g", "carbs", goal),
   nutrient("sugar", "Sugar", "g", "carbs"),
