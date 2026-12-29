@@ -8,7 +8,7 @@ import { read_setting, settings_of } from "@x-tech-laboratories/x-app/settings";
 import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
-import { new_id } from "../ids.ts";
+const new_id = () => crypto.randomUUID();
 import { body_api } from "./api.ts";
 import { migrations } from "./migrations/index.ts";
 import {

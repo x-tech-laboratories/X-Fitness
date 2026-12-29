@@ -9,7 +9,7 @@ import { read_setting as read_stored_setting, read_stored_settings, settings_of 
 import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
-import { new_id } from "../ids.ts";
+const new_id = () => crypto.randomUUID();
 import { category_feature_methods, read_categories, save_category_refs, type Retag } from "@x-tech-laboratories/x-app/category_store";
 import { known_category_ids, placed_categories, type PlacedCategory } from "@x-tech-laboratories/x-app/categories";
 import { diet_api } from "./api.ts";

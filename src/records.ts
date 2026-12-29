@@ -4,10 +4,19 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { define_records } from "@x-tech-laboratories/x-app";
+import type { Snapshot } from "@x-tech-laboratories/x-app/app/item_history";
 import { define_entity } from "@x-tech-laboratories/x-app/entity";
 
 import { nutrient_keys, nutrients, type NutrientKey } from "./shared/diet/model.ts";
 import { measurements } from "./shared/workouts/model.ts";
+
+// ── Shared helpers ───────────────────────────────────────────────────────────
+
+const first = (snapshot: Snapshot, table: string) => snapshot[table]?.[0];
+const plural_count = (snapshot: Snapshot, table: string, word: string) => {
+  const total = snapshot[table]?.length ?? 0;
+  return `${total} ${word}${total === 1 ? "" : "s"}`;
+};
 
 // ── Shared field sets ────────────────────────────────────────────────────────
 
@@ -34,6 +43,8 @@ export const records = define_records({
     add_with: [],
     order: "position",
     calls: [],
+    history: false,
+    item: false,
   },
 
   exercise: {
@@ -51,8 +62,10 @@ export const records = define_records({
     },
     add_with: [],
     order: "name COLLATE NOCASE",
-    calls: ["remove"],
+    calls: ["list", "remove"],
     aliases: { delete_exercise: "remove" },
+    history_name_of: (snapshot) => String(first(snapshot, "exercises")?.name ?? "Exercise"),
+    history_summary: (snapshot) => String(first(snapshot, "exercises")?.measurement ?? ""),
   },
 
   program: {
@@ -65,8 +78,10 @@ export const records = define_records({
     },
     add_with: [],
     order: "name",
-    calls: ["remove"],
+    calls: ["list", "remove"],
     aliases: { delete_program: "remove" },
+    history_name_of: (snapshot) => String(first(snapshot, "programs")?.name ?? "Program"),
+    history_summary: (snapshot) => `${plural_count(snapshot, "program_sessions", "session")}, ${plural_count(snapshot, "session_exercises", "exercise")}`,
   },
 
   program_session: {
@@ -139,6 +154,8 @@ export const records = define_records({
     calls: ["remove"],
     aliases: { delete_workout: "remove" },
     indexes: { workouts_by_date: ["date"] },
+    history_name_of: (snapshot) => `${String(first(snapshot, "workouts")?.name || "Workout")} on ${String(first(snapshot, "workouts")?.date ?? "")}`.trim(),
+    history_summary: (snapshot) => `${plural_count(snapshot, "workout_exercises", "exercise")}, ${plural_count(snapshot, "workout_sets", "set")}`,
   },
 
   workout_exercise: {
@@ -200,6 +217,8 @@ export const records = define_records({
     add_with: [],
     order: "position",
     calls: [],
+    history: false,
+    item: false,
   },
 
   food: {
@@ -217,8 +236,10 @@ export const records = define_records({
     },
     add_with: ["name"],
     order: "name COLLATE NOCASE",
-    calls: ["remove"],
+    calls: ["list", "remove"],
     aliases: { delete_food: "remove" },
+    history_name_of: (snapshot) => String(first(snapshot, "diet_foods")?.name ?? "Food"),
+    history_summary: (snapshot) => String(first(snapshot, "diet_foods")?.brand ?? ""),
   },
 
   recipe: {
@@ -233,8 +254,10 @@ export const records = define_records({
     },
     add_with: ["name"],
     order: "name COLLATE NOCASE",
-    calls: ["remove"],
+    calls: ["list", "remove"],
     aliases: { delete_recipe: "remove" },
+    history_name_of: (snapshot) => String(first(snapshot, "diet_recipes")?.name ?? "Recipe"),
+    history_summary: (snapshot) => plural_count(snapshot, "diet_ingredients", "ingredient"),
   },
 
   ingredient: {
@@ -254,7 +277,7 @@ export const records = define_records({
     indexes: { diet_ingredients_recipe: ["recipe_id"] },
   },
 
-  diary_entry: {
+  diary: {
     label: "Diary entry",
     plural: "diary_entries",
     table: "diet_diary",
@@ -269,8 +292,17 @@ export const records = define_records({
     },
     add_with: ["date", "kind", "ref_id", "amount", "logged_at"],
     order: "logged_at",
-    calls: ["remove"],
+    calls: [],
+    aliases: { remove_diary_entry: "remove" },
     indexes: { diet_diary_date: ["date"] },
+    item: false,
+    history_name_of: (snapshot) => `Diary entry on ${String(first(snapshot, "diet_diary")?.date ?? "")}`.trim(),
+    history_summary: (snapshot) => {
+      const entry = first(snapshot, "diet_diary");
+      if (!entry) return "";
+      const amount = Number(entry.amount);
+      return `${amount} ${String(entry.unit || (amount === 1 ? "serving" : "servings"))} of a ${String(entry.kind)}`;
+    },
   },
 
   grocery_item: {
@@ -288,12 +320,15 @@ export const records = define_records({
     add_with: ["food_id", "added_at"],
     order: "added_at",
     calls: ["list", "remove"],
+    history: false,
+    item: false,
   },
 
   // ── Body ──
 
-  body_metric: {
-    label: "Metric",
+  metric: {
+    label: "Body metric",
+    plural: "body_metrics",
     table: "body_metrics",
     fields: {
       name: { type: "text", required: true, title: true, hint: "The metric's name, such as Waist." },
@@ -306,10 +341,12 @@ export const records = define_records({
     add_with: ["name", "kind"],
     order: "position",
     calls: [],
+    history_name_of: (snapshot) => String(first(snapshot, "body_metrics")?.name ?? "Metric"),
+    history_summary: (snapshot) => String(first(snapshot, "body_metrics")?.kind ?? ""),
   },
 
   body_photo: {
-    label: "Photo",
+    label: "Progress photo",
     table: "body_photos",
     fields: {
       date: { type: "date", hint: "The day it was taken." },
@@ -323,6 +360,9 @@ export const records = define_records({
     calls: ["remove"],
     aliases: { delete_body_photo: "remove" },
     indexes: { body_photos_by_date: ["date"] },
+    item: false,
+    history_name_of: (snapshot) => `Photo on ${String(first(snapshot, "body_photos")?.date ?? "")}`.trim(),
+    history_summary: (snapshot) => String(first(snapshot, "body_photos")?.pose || "other"),
   },
 });
 
