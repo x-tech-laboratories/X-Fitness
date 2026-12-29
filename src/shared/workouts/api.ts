@@ -4,7 +4,7 @@
 
 import type { JsonSchema, MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
 
-import { categories, category_parent, category_position, day, id_of, moment, number, step, text } from "@x-tech-laboratories/x-app/api_schemas";
+import { categories, day, id_of, moment, number, step, text } from "@x-tech-laboratories/x-app/api_schemas";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 
@@ -87,29 +87,6 @@ export const workouts_api = {
     params: [{ name: "wger_id", schema: { type: "integer", description: "The wger_id from search_wger_exercises." } }],
   },
   list_workout_categories: { description: "Every workout category in tree order with its id, parent and path, and how many exercises and sessions use it, directly and through its subcategories.", params: [] },
-  add_workout_category: {
-    description: "Adds a workout category, or gives back the one with that name already under the same parent. Gives back its id.",
-    params: [
-      { name: "name", schema: text("The category's own name, such as Chest; a slash is part of the name.") },
-      { name: "parent_id", schema: category_parent, optional: true },
-    ],
-  },
-  rename_workout_category: {
-    description: "Renames a workout category everywhere; taking the name of a category beside it merges the two, exercises, sessions and subcategories.",
-    params: [{ name: "id", schema: id_of("category") }, { name: "name", schema: text("The new name.") }],
-  },
-  move_workout_category: {
-    description: "Moves a workout category, with every category inside it, under another or to the top, or to another place among its siblings; landing beside one with the same name merges the two.",
-    params: [
-      { name: "id", schema: id_of("category") },
-      { name: "parent_id", schema: category_parent },
-      { name: "position", schema: category_position, optional: true },
-    ],
-  },
-  delete_workout_category: {
-    description: "Deletes a workout category and every category inside it; the exercises and sessions stay, without them.",
-    params: [{ name: "id", schema: id_of("category") }],
-  },
   save_program: {
     description: "Adds a program, or renames the one with the id given. Gives back its id.",
     params: [

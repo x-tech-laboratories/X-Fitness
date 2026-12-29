@@ -9,8 +9,8 @@ import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql
 import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 import { is_file_name } from "@x-tech-laboratories/x-app/sync_files";
 
-import { new_id } from "../ids.ts";
-import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "@x-tech-laboratories/x-app/category_store";
+const new_id = () => crypto.randomUUID();
+import { category_feature_methods, read_categories, save_category_refs, type Retag } from "@x-tech-laboratories/x-app/category_store";
 import { has_category_id as is_in_category, known_category_ids, normalize_category_refs, placed_categories, type Category, type PlacedCategory } from "@x-tech-laboratories/x-app/categories";
 import { workouts_api } from "./api.ts";
 import { migrations } from "./migrations/index.ts";
@@ -444,6 +444,8 @@ export interface ExerciseReport {
 
 // ── Store ────────────────────────────────────────────────────────────────────
 
+const workout_category_ops = category_feature_methods("workout_category", workout_categories, retag, { noun: "workout category", items_noun: "every exercise and session" });
+
 export const workouts_feature = define_feature({
   id: "workouts",
   migrations: migrations.map((migration) => migration.statements),
@@ -523,22 +525,7 @@ export const workouts_feature = define_feature({
       }));
     },
 
-    add_workout_category: (database: SqlDatabase, name: string, parent_id: string | null = null): string => {
-      return add_category(database, workout_categories, name, parent_id);
-    },
-
-    rename_workout_category: (database: SqlDatabase, id: string, name: string): void => {
-      in_transaction(database, () => rename_category(database, workout_categories, id, name, retag(database)));
-    },
-
-    move_workout_category: (database: SqlDatabase, id: string, parent_id: string | null, position: number | null = null): void => {
-      in_transaction(database, () => move_category(database, workout_categories, id, parent_id, position, retag(database)));
-    },
-
-    // Everything inside it goes too; the exercises and sessions are kept.
-    delete_workout_category: (database: SqlDatabase, id: string): void => {
-      in_transaction(database, () => delete_category(database, workout_categories, id, retag(database)));
-    },
+    ...workout_category_ops.methods,
 
     // ── Programs ──
 
@@ -760,6 +747,6 @@ export const workouts_feature = define_feature({
 
     // Liftosaur's JSON backup or history CSV, every weight converted from its own unit.
   },
-  api: workouts_api,
+  api: { ...workouts_api, ...workout_category_ops.api },
   settings: settings_of(workout_setting_defaults),
 });

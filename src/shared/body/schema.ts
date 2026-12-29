@@ -9,7 +9,7 @@ import { records } from "../../records.ts";
 
 // ── Tables ───────────────────────────────────────────────────────────────────
 
-export const body_metrics = drizzle_table({ table: records.body_metric.table, fields: records.body_metric.fields });
+export const body_metrics = drizzle_table({ table: records.metric.table, fields: records.metric.fields });
 
 // Readings, days and goals are keyed by what they are about rather than an id, so they stay plain tables.
 export const body_readings = sqliteTable(

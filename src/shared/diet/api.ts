@@ -4,7 +4,7 @@
 
 import type { JsonSchema, MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
 
-import { categories, category_parent, category_position, day, id_of, moment, number, text } from "@x-tech-laboratories/x-app/api_schemas";
+import { categories, day, id_of, moment, number, text } from "@x-tech-laboratories/x-app/api_schemas";
 import { nutrient_keys } from "./model.ts";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
@@ -127,29 +127,6 @@ export const diet_api = {
   move_diary_entry: {
     description: "Moves a diary entry to another meal.",
     params: [{ name: "id", schema: id_of("diary entry") }, { name: "meal", schema: text("The meal's id from the diet.meals setting, such as dinner.") }],
-  },
-  add_category: {
-    description: "Adds a diet category, or gives back the one with that name already under the same parent. Gives back its id.",
-    params: [
-      { name: "name", schema: text("The category's own name, such as Meat; a slash is part of the name.") },
-      { name: "parent_id", schema: category_parent, optional: true },
-    ],
-  },
-  rename_category: {
-    description: "Renames a diet category everywhere; taking the name of a category beside it merges the two, foods, recipes and subcategories.",
-    params: [{ name: "id", schema: id_of("category") }, { name: "name", schema: text("The new name.") }],
-  },
-  move_category: {
-    description: "Moves a diet category, with every category inside it, under another or to the top, or to another place among its siblings; landing beside one with the same name merges the two.",
-    params: [
-      { name: "id", schema: id_of("category") },
-      { name: "parent_id", schema: category_parent },
-      { name: "position", schema: category_position, optional: true },
-    ],
-  },
-  delete_category: {
-    description: "Deletes a diet category and every category inside it from every food and recipe; the foods and recipes stay.",
-    params: [{ name: "id", schema: id_of("category") }],
   },
   add_unit: { description: "Adds a unit foods can be measured in.", params: [{ name: "name", schema: name }] },
   rename_unit: {

@@ -3,8 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { Sparkline } from "@x-tech-laboratories/x-app/web/react/charts";
-import { Card } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SparkCard } from "@x-tech-laboratories/x-app/web/react/charts";
 import { epoch_of_day } from "@x-tech-laboratories/x-app/dates";
 
 import type { BodyMetric } from "../../shared/body/readings.ts";
@@ -39,10 +38,15 @@ interface MetricSparkCardProps {
 export function MetricSparkCard({ metric, readings, units, range, href, on_click }: MetricSparkCardProps) {
   const [first, last] = [readings[0]!, readings.at(-1)!];
   return (
-    <Card title={metric.name} href={href} on_click={on_click} badge={<span className="muted small">{last[0]}</span>}>
-      <strong>{format_value(metric, last[1], units)}</strong>
-      {readings.length > 1 && <span className="muted small">{` ${format_change(metric, last[1] - first[1], units)} ${range}`}</span>}
-      <Sparkline scale="fit" top={0} color="var(--series-1)" label={`${metric.name} ${range}`} points={readings.map(([date, value]): [number, number] => [epoch_of_day(date), to_shown_value(metric, value, units)])} />
-    </Card>
+    <SparkCard
+      title={metric.name}
+      href={href}
+      on_click={on_click}
+      badge={<span className="muted small">{last[0]}</span>}
+      value={format_value(metric, last[1], units)}
+      delta={readings.length > 1 ? ` ${format_change(metric, last[1] - first[1], units)} ${range}` : undefined}
+      sparkline_label={`${metric.name} ${range}`}
+      points={readings.map(([date, value]): [number, number] => [epoch_of_day(date), to_shown_value(metric, value, units)])}
+    />
   );
 }

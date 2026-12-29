@@ -11,12 +11,12 @@ import { records } from "./records.ts";
 import { body_feature } from "./shared/body/store.ts";
 import { calculators_feature } from "./shared/calculators/store.ts";
 import { diet_feature } from "./shared/diet/store.ts";
-import { default_history_days, history_feature } from "./shared/history/store.ts";
+import { default_history_days, extra_history_kinds, history_item_id_description } from "./shared/history/store.ts";
 import { items_feature } from "./shared/items/store.ts";
 import { due_reminders, link_scheme } from "./shared/schedule/reminders.ts";
 import { schedule_feature } from "./shared/schedule/store.ts";
 import { common_settings, is_known_setting, settings_descriptions } from "./shared/settings.ts";
-import { adopt_old_versions, has_old_versions, referenced_files } from "./shared/store.ts";
+import { adopt_old_versions, has_old_versions } from "./shared/store.ts";
 import { liftosaur_plugin } from "./shared/workouts/liftosaur_plugin.ts";
 import { workouts_feature } from "./shared/workouts/store.ts";
 import { hevy_plugin, strong_plugin } from "./shared/workouts/strong_hevy_plugins.ts";
@@ -66,7 +66,7 @@ export default define_app({
   require_peer_schema: true,
   remote_access: true,
   icon_count: "get_overdue_count",
-  synced_files: { folder: "photos", referenced: referenced_files },
+  synced_files: { folder: "photos" },
   settings: common_settings,
   settings_descriptions,
   setting_key_example: "mass_unit",
@@ -74,7 +74,9 @@ export default define_app({
   upgrade_layout: { needed: has_old_versions, run: adopt_old_versions },
   transfer_plugins: [liftosaur_plugin, strong_plugin, hevy_plugin],
   records,
-  features: [workouts_feature, diet_feature, body_feature, calculators_feature, schedule_feature, history_feature, items_feature],
+  extra_history_kinds,
+  history_item_id_description,
+  features: [workouts_feature, diet_feature, body_feature, calculators_feature, schedule_feature, items_feature],
 
   pages: {
     overview: { label: "Overview", shows: "overview" },
@@ -137,43 +139,45 @@ export default define_app({
         use_badge: use_overdue_badge,
         dashboard: {
           place: "below",
-          data_sources: [
+          records: [
+            { record: "exercise", omit: ["picture"] },
             {
-              id: "exercises",
-              label: "Exercises",
-              fields: [
-                { id: "name", label: "Name", kind: "text" },
-                { id: "measurement", label: "Measurement", kind: "text" },
-                { id: "equipment", label: "Equipment", kind: "text" },
-              ],
-              load: async () => (await calls().get_workout_library()).exercises.map((exercise) => ({ id: exercise.id, name: exercise.name, measurement: exercise.measurement, equipment: exercise.equipment })),
+              record: "metric",
+              extra_fields: [{ id: "readings", label: "Readings", kind: "number" }],
+              load: async () => (await calls().list_body_metrics()) as unknown as Record<string, unknown>[],
             },
-            {
-              id: "body_metrics",
-              label: "Body metrics",
-              fields: [
-                { id: "name", label: "Name", kind: "text" },
-                { id: "kind", label: "Kind", kind: "text" },
-                { id: "readings", label: "Readings", kind: "number" },
-              ],
-              load: async () => (await calls().list_body_metrics()).map((metric) => ({ id: metric.id, name: metric.name, kind: metric.kind, readings: metric.readings })),
-            },
-            {
-              id: "grocery",
-              label: "Grocery items",
-              fields: [
-                { id: "brand", label: "Brand", kind: "text" },
-                { id: "amount", label: "Amount", kind: "number" },
-                { id: "unit", label: "Unit", kind: "text" },
-              ],
-              load: async () => (await calls().get_diet()).grocery.map((item) => ({ id: item.id, brand: item.brand, amount: item.amount, unit: item.unit })),
-            },
+            "grocery_item",
           ],
         },
       },
-      diet: { children: diet_pages, settings: diet_settings, use_badge: use_grocery_badge },
-      workouts: { children: workouts_pages, settings: workouts_settings },
-      body: { children: body_pages, settings: body_settings },
+      diet: {
+        children: diet_pages,
+        settings: diet_settings,
+        use_badge: use_grocery_badge,
+        dashboard: {
+          place: "below",
+          records: ["food", "recipe", "grocery_item"],
+        },
+      },
+      workouts: {
+        children: workouts_pages,
+        settings: workouts_settings,
+        dashboard: {
+          place: "below",
+          records: [{ record: "exercise", omit: ["picture"] }, "program"],
+        },
+      },
+      body: {
+        children: body_pages,
+        settings: body_settings,
+        dashboard: {
+          place: "below",
+          records: [
+            { record: "metric", extra_fields: [{ id: "readings", label: "Readings", kind: "number" }], load: async () => (await calls().list_body_metrics()) as unknown as Record<string, unknown>[] },
+            { record: "body_photo", omit: ["picture", "thumbnail"], load: async () => (await calls().list_body_photos()) as unknown as Record<string, unknown>[] },
+          ],
+        },
+      },
       goals: { children: goals_pages },
       calculators: { children: calculators_pages, settings: calculators_settings },
     },

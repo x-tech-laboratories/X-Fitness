@@ -25,7 +25,7 @@ export const diet_ingredients = drizzle_table({ table: records.ingredient.table,
   extra: (table) => [index("diet_ingredients_recipe").on(table.recipe_id)],
 });
 
-export const diet_diary = drizzle_table({ table: records.diary_entry.table, fields: records.diary_entry.fields }, {
+export const diet_diary = drizzle_table({ table: records.diary.table, fields: records.diary.fields }, {
   extra: (table) => [index("diet_diary_date").on(table.date), check("diet_diary_kind", sql`${table.kind} IN ('food', 'recipe')`)],
 });
 

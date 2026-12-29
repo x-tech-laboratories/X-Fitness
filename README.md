@@ -8,6 +8,8 @@ Workouts, diet, and body measurements in one self-hosted app. Runs on the deskto
 
 Built on [X-App](https://github.com/x-tech-laboratories/X-App) and styled with Halon.
 
+![X-Fitness Overview showing upcoming scheduled meals, weekly workout gauge, and navigation sidebar](docs/public/assets/screenshots/overview.png)
+
 **Documentation:** <https://x-tech-laboratories.github.io/projects/x-fitness/> (source in [`docs/`](docs/)).
 
 ## What it does

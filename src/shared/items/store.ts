@@ -7,14 +7,22 @@ import type { ApiSpec } from "@x-tech-laboratories/x-app/api_spec";
 import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 import type { Snapshot } from "@x-tech-laboratories/x-app/app/item_history";
 import { drizzle_of } from "@x-tech-laboratories/x-app/drizzle";
+import type { History } from "@x-tech-laboratories/x-app/history";
 import { history_item_changes, item_calls, type ItemFields, type ItemKind, type ItemTextFields } from "@x-tech-laboratories/x-app/items";
 import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
+import { plain_text } from "@x-tech-laboratories/x-app/web/markdown_text";
 
 import { body_metrics } from "../body/schema.ts";
 import { diet_foods, diet_recipes } from "../diet/schema.ts";
-import { history_by_kind } from "../history/store.ts";
 import { link_scheme } from "../schedule/reminders.ts";
 import { exercises, programs, workouts } from "../workouts/schema.ts";
+
+let history_lookup: (kind: string) => History<Snapshot> | undefined = () => undefined;
+
+// Connects the cross-app item calls to the manifest's generated record histories once the app is built.
+export function set_history_lookup(lookup: (kind: string) => History<Snapshot> | undefined): void {
+  history_lookup = lookup;
+}
 
 // ── Kinds ────────────────────────────────────────────────────────────────────
 
@@ -30,17 +38,6 @@ const exposed_kinds: readonly ItemKind[] = [
 const epoch_iso = "1970-01-01T00:00:00.000Z";
 
 // ── Formatting ───────────────────────────────────────────────────────────────
-
-// Strips Markdown syntax so a snippet reads as plain single-line text.
-function plain_text(markdown: string): string {
-  return markdown
-    .replace(/^ {0,3}(```|~~~).*$/gm, "")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^ {0,3}(#{1,6}\s+|>\s?|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/gm, "")
-    .replace(/(\*\*|__|~~|`)/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 // Keeps only non-empty detail entries.
 function compact_detail(entries: Record<string, string | null | undefined>): Record<string, string> {
@@ -139,7 +136,7 @@ function metric_fields(row: Row): Omit<ItemFields, "id" | "kind" | "changed_at">
 
 // Latest recorded change time per item id for a given kind.
 function changed_times(database: SqlDatabase, kind: string): Map<string, string> {
-  const history = history_by_kind.get(kind);
+  const history = history_lookup(kind);
   if (!history) return new Map();
   const table = history.synced_table.name;
   const rows = database.prepare(`SELECT item_id, MAX(changed_at) AS changed_at FROM ${table} GROUP BY item_id`).all() as { item_id: string; changed_at: string }[];
@@ -295,7 +292,7 @@ function calls_for(database: SqlDatabase) {
         history_item_changes<Snapshot>(
           snapshot_mappers
             .map(({ kind, table, map }) => {
-              const history = history_by_kind.get(kind);
+              const history = history_lookup(kind);
               return history ? { kind, history, item: (snapshot: Snapshot) => map(first_row(snapshot, table)) } : null;
             })
             .filter((entry): entry is NonNullable<typeof entry> => entry !== null),
