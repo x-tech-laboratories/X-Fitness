@@ -8,7 +8,7 @@ import { today } from "@x-tech-laboratories/x-app/dates";
 import { format_measure, format_number } from "@x-tech-laboratories/x-app/units";
 import { Badge } from "@x-tech-laboratories/x-app/web/react/badges";
 import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
-import { Card, Cards, Facts, FormGroup, FormRow, Section, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Card, Cards, ChangedHint, Facts, FormGroup, FormRow, Section, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 import { UnitNumber } from "@x-tech-laboratories/x-app/web/react/unit_number";
@@ -82,12 +82,7 @@ interface FieldState {
 // A changed field says so with its own way back; an unchanged one names only an older day or a missing source.
 function field_hint(label: string, state: FieldState): ReactNode {
   if (!state.changed) return state.source || undefined;
-  return (
-    <span className="inline-row">
-      <Badge tone="info">{"Changed"}</Badge>
-      <button type="button" className="small" aria-label={`Reset ${label}`} onClick={state.reset}>{"Reset"}</button>
-    </span>
-  );
+  return <ChangedHint label={label} on_reset={state.reset} />;
 }
 
 // Where a reading comes from: nothing for today's, the day for an older one, or what is missing.
