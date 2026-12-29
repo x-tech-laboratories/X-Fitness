@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PageHeading } from "@x-tech-laboratories/x-app/web/react/layout";
 import { SpecForm, SpecRecords, type FormSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
@@ -19,8 +19,9 @@ import { measurements, type Exercise, type Measurement } from "../../shared/work
 import type { LibraryExercise, WorkoutLibrary } from "../../shared/workouts/store.ts";
 import type { WgerResult } from "../../shared/workouts/wger.ts";
 import { calls, succeeds, use_data } from "../api.ts";
-import { exercise_entity } from "../../shared/workouts/entities.ts";
-import { category_paths_text, category_tree_paths } from "../categories.tsx";
+import { resolve_picture, store_picture } from "@x-tech-laboratories/x-app/app/web/pictures";
+import { exercise_entity } from "../../records.ts";
+import { category_paths_text, category_tree_paths } from "@x-tech-laboratories/x-app/web/react/category_manager";
 import type { TableView } from "@x-tech-laboratories/x-app/web/react/table";
 
 // ── Form ─────────────────────────────────────────────────────────────────────
@@ -109,14 +110,15 @@ function exercise_spec(library: WorkoutLibrary): FormSpec<ExerciseRecord> {
 }
 
 export function ExerciseForm({ initial, library, on_close }: { initial: Exercise | null; library: WorkoutLibrary; on_close: () => void }) {
-  const stored = use_data((api) => (initial ? api.get_exercise_picture(initial.id) : Promise.resolve("")), [initial?.id]);
+  const stored = use_data(async (api) => (initial ? resolve_picture(await api.get_exercise_picture(initial.id)) : ""), [initial?.id]);
   const spec = useMemo(() => exercise_spec(library), [library]);
   // The form opens once the stored picture is in, so it starts from it.
   if (stored.status !== "loaded" && stored.status !== "failed") return null;
   const start_picture = stored.data ?? "";
 
   async function save({ picture, fetching: _fetching, ...exercise }: ExerciseRecord): Promise<void> {
-    if (await succeeds(() => calls().save_exercise({ ...exercise, id: exercise.id || undefined, picture: picture === start_picture ? undefined : picture }))) on_close();
+    const next_picture = picture === start_picture ? undefined : await store_picture(picture);
+    if (await succeeds(() => calls().save_exercise({ ...exercise, id: exercise.id || undefined, picture: next_picture }))) on_close();
   }
 
   return (
@@ -153,12 +155,13 @@ const exercise_link = (id: string) => `#/workouts/exercises/${encodeURIComponent
 export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; open_id?: string }) {
   const [editing, set_editing] = useState<Exercise | "new" | null>(null);
   const [layout, set_layout] = use_pref<Layout>("x-fitness-workouts-exercise-layout", "table", is_layout);
-  const pictures = use_data((api) => api.list_exercise_pictures());
-  const linked = library.exercises.find((exercise) => exercise.id === open_id);
-
-  useEffect(() => {
-    if (linked) set_editing(linked);
-  }, [linked?.id]);
+  const pictures = use_data(async (api) => {
+    const raw = await api.list_exercise_pictures();
+    const entries = await Promise.all(Object.entries(raw).map(async ([id, value]): Promise<[string, string]> => [id, await resolve_picture(value)]));
+    return Object.fromEntries(entries);
+  });
+  const linked = library.exercises.find((exercise) => exercise.id === open_id) ?? null;
+  const active_editing = editing ?? linked;
 
   function close(): void {
     set_editing(null);
@@ -207,7 +210,7 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
 
   return (
     <>
-      <div hidden={Boolean(editing)}>
+      <div hidden={Boolean(active_editing)}>
         <SpecRecords<LibraryExercise>
           {...entity_words(exercise_entity)}
           columns={columns}
@@ -224,7 +227,7 @@ export function ExercisesTab({ library, open_id }: { library: WorkoutLibrary; op
           wrap_class="workouts-exercise-grid"
         />
       </div>
-      {editing && <ExerciseForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} library={library} on_close={close} />}
+      {active_editing && <ExerciseForm key={active_editing === "new" ? "new" : active_editing.id} initial={active_editing === "new" ? null : active_editing} library={library} on_close={close} />}
     </>
   );
 }

@@ -10,10 +10,9 @@ import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql
 import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
 import { new_id } from "../ids.ts";
-import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "../category_store.ts";
-import { known_category_ids, placed_categories, type PlacedCategory } from "../category_tree.ts";
+import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "@x-tech-laboratories/x-app/category_store";
+import { known_category_ids, placed_categories, type PlacedCategory } from "@x-tech-laboratories/x-app/categories";
 import { diet_api } from "./api.ts";
-import { diary_entry_entity, food_entity, grocery_item_entity, recipe_entity } from "./entities.ts";
 import { label_preset_of, preset_target, shown_nutrients, target_of, target_preset_of, target_source, type TargetSource } from "./labels.ts";
 import { search_foods, type LookupReply } from "./lookup.ts";
 import { migrations } from "./migrations/index.ts";
@@ -318,13 +317,9 @@ export const diet_feature = define_feature({
   tables: synced_tables(diet_tables),
   // The USDA key is another service's: read hidden, kept when the hidden value comes back, and left out of an export.
   settings: { ...settings_of(diet_setting_defaults), "diet.usda_api_key": { default: "", secret: true } },
-  api: { ...food_entity.api, ...recipe_entity.api, ...diary_entry_entity.api, ...grocery_item_entity.api, ...diet_api },
+  api: diet_api,
   methods: {
     get_diet,
-    ...food_entity.methods,
-    ...recipe_entity.methods,
-    ...diary_entry_entity.methods,
-    ...grocery_item_entity.methods,
 
     // ── Foods and recipes ──
 

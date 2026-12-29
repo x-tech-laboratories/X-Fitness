@@ -215,7 +215,7 @@ describe("diet foods and recipes", () => {
     show(["foods"]);
 
     await screen.findByRole("cell", { name: "Apple" });
-    expect([...screen.getByRole("table").querySelectorAll("td .tree-path")].map((path) => path.textContent)).toEqual(["Protein › Meat"]);
+    expect(within(screen.getByRole("table")).getAllByRole("cell").map((cell) => cell.textContent)).toContain("Protein › Meat");
     fireEvent.change(screen.getByRole("searchbox", { name: "Search foods" }), { target: { value: "protein" } });
     await waitFor(() => expect(screen.queryByRole("cell", { name: "Apple" })).toBeNull());
     expect(screen.getByRole("cell", { name: "Chicken" })).toBeTruthy();
@@ -223,7 +223,11 @@ describe("diet foods and recipes", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search foods" }), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Group" }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Categories" }));
-    const headings = () => [...screen.getByRole("table").querySelectorAll("tr.group-row")].map((row) => row.textContent!.replace(/[▾▸]/g, ""));
+    const headings = () =>
+      within(screen.getByRole("table"))
+        .getAllByRole("row")
+        .filter((row) => row.querySelector("th[colspan]"))
+        .map((row) => row.textContent!.replace(/[▾▸]/g, ""));
     await waitFor(() => expect(headings()).toEqual(["Protein1", "Meat1", "None1"]));
     fireEvent.click(screen.getByRole("button", { name: "Group: Categories" }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Categories: top level" }));

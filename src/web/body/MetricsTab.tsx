@@ -134,7 +134,7 @@ function MetricDialog({ metric, on_close }: { metric: BodyMetric | null; on_clos
       buttons={
         summary && (
           <button type="button" className="danger" aria-label={`Delete ${summary.name}`} onClick={() => delete_metric(summary, on_close)}>
-            Delete
+            {"Delete"}
           </button>
         )
       }
@@ -225,7 +225,7 @@ export function MetricsTab({ units }: { units: ShownUnits }) {
       <Toolbar>
         <DayStepper day={date} on_change={set_date} />
         <HistoryButton kind="body_day" item_id={date} name={`Body on ${date}`} />
-        <button type="button" className="accent solid" onClick={() => edit_metric(null)}>Add metric</button>
+        <button type="button" className="accent solid" onClick={() => edit_metric(null)}>{"Add metric"}</button>
       </Toolbar>
       <Loaded resource={day}>
         {(loaded) => (
@@ -241,7 +241,7 @@ export function MetricsTab({ units }: { units: ShownUnits }) {
               </p>
             )}
             <label className="field body-note">
-              <span className="field-label">Note</span>
+              <span className="field-label">{"Note"}</span>
               <textarea
                 key={`${loaded.date}-${loaded.comment}`}
                 rows={2}

@@ -7,7 +7,7 @@ import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 
 import type { CategoryUsage } from "../../shared/workouts/store.ts";
 import { attempt_value, calls, succeeds, use_data } from "../api.ts";
-import { CategoryManager, count_column } from "../categories.tsx";
+import { CategoryManager, count_column } from "@x-tech-laboratories/x-app/web/react/category_manager";
 
 // ── Tab ──────────────────────────────────────────────────────────────────────
 
@@ -40,7 +40,7 @@ export function CategoriesTab() {
             remove: (id) => attempt_value(() => calls().delete_workout_category(id)),
           }}
         >
-          <p className="muted small">Exercises and sessions share these. Fold a category open or shut by its arrow; drag rows to reorder them or onto one another to nest them.</p>
+          <p className="muted small">{"Exercises and sessions share these. Fold a category open or shut by its arrow; drag rows to reorder them or onto one another to nest them."}</p>
         </CategoryManager>
       )}
     </Loaded>

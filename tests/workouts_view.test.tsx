@@ -132,7 +132,7 @@ describe("workouts log", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Empty Workout" }));
     const add = await screen.findByRole("combobox", { name: "Add an exercise" });
-    expect([...add.querySelectorAll("optgroup")].map((group) => group.label)).toEqual(["Legs", "(uncategorized)"]);
+    expect([...add.querySelectorAll("optgroup")].map((group) => group.label)).toEqual(["Legs", "Uncategorized"]);
   });
 
   it("counts a rest down from the plan's rest, pauses it, and says when it is over without a chime when that is off", async () => {

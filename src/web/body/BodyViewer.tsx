@@ -119,7 +119,10 @@ export function BodyViewer({ model, shapes, looks, change_from, link, label }: B
   const link_ref = useRef(link);
   const identity = useRef(Symbol("viewer"));
   const [failed, set_failed] = useState(false);
-  link_ref.current = link;
+
+  useEffect(() => {
+    link_ref.current = link;
+  }, [link]);
 
   useEffect(() => {
     const element = holder.current!;
@@ -127,7 +130,7 @@ export function BodyViewer({ model, shapes, looks, change_from, link, label }: B
     try {
       renderer = new three.WebGLRenderer({ antialias: true, alpha: true });
     } catch {
-      set_failed(true);
+      queueMicrotask(() => set_failed(true));
       return;
     }
     renderer.setPixelRatio(window.devicePixelRatio);
@@ -227,6 +230,6 @@ export function BodyViewer({ model, shapes, looks, change_from, link, label }: B
     current.draw();
   }, [looks, shapes, change_from]);
 
-  if (failed) return <p className="muted">This device cannot draw 3D (WebGL is off or missing), so the body cannot be shown.</p>;
+  if (failed) return <p className="muted">{"This device cannot draw 3D (WebGL is off or missing), so the body cannot be shown."}</p>;
   return <div ref={holder} className="body-viewer" role="img" aria-label={label} />;
 }

@@ -19,7 +19,7 @@ import { shown_nutrients, target_of } from "../../shared/diet/labels.ts";
 import { by_id, food_label, meal_at, normalize_meals, nutrient_groups, nutrients, serving_unit, target_key, type EntryKind, type Food, type Meal, type Nutrients, type Recipe } from "../../shared/diet/model.ts";
 import type { DayEntry, DietData, MealMacros } from "../../shared/diet/store.ts";
 import { attempt_value, calls, succeeds, use_data } from "../api.ts";
-import { CategorizedSelect } from "../categories.tsx";
+import { CategorizedSelect } from "@x-tech-laboratories/x-app/web/react/categorized_select";
 import { format_amount, format_nutrient, to_shown_value } from "./format.ts";
 import { target_meters } from "./targets.ts";
 import { FoodUnitSelect } from "./widgets.tsx";
@@ -133,7 +133,7 @@ function LogForm({ date, data, meals }: { date: string; data: DietData; meals: M
       <CategorizedSelect<Food | Recipe> label={kind === "food" ? "Food" : "Recipe"} items={kind === "food" ? data.foods : data.recipes} label_of={food_label} categories={data.categories} value={ref_id} placeholder={`Select ${kind}…`} on_change={choose} />
       <NumberField label="Amount" bare min={0.01} value={amount} on_change={set_amount} />
       {kind === "food" && ref_id && <FoodUnitSelect label="Unit" food={foods[ref_id]} value={unit} on_change={set_unit} />}
-      <button type="submit" className="accent solid" disabled={!ref_id}>Log</button>
+      <button type="submit" className="accent solid" disabled={!ref_id}>{"Log"}</button>
     </form>
   );
 }

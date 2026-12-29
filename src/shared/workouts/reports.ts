@@ -2,7 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { category_path, known_category_ids, type Category } from "../category_tree.ts";
+import { category_path, known_category_ids, type Category } from "@x-tech-laboratories/x-app/categories";
 import { estimated_one_rep_max, set_volume, workout_totals, type Exercise, type LoggedSet, type Measurement, type Workout } from "./model.ts";
 
 // ── Days ─────────────────────────────────────────────────────────────────────

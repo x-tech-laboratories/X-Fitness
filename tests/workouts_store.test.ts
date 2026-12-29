@@ -3,12 +3,11 @@ import { DatabaseSync } from "node:sqlite";
 import { migrate } from "@x-tech-laboratories/x-app/sql";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { bind_methods, features, open_store, setting_defaults, sync_engine } from "../src/shared/store.ts";
+import { bind_methods, features, open_store, schema_problems, setting_defaults, sync_engine } from "../src/shared/store.ts";
 import { migrations as workout_migrations } from "../src/shared/workouts/migrations/index.ts";
 import { normalize_progression, type LoggedSet, type Target } from "../src/shared/workouts/model.ts";
 import { evaluate_progression, step_weight } from "../src/shared/workouts/progression.ts";
 import { week_start_day } from "../src/shared/workouts/reports.ts";
-import * as workout_entities from "../src/shared/workouts/entities.ts";
 import { workouts_feature } from "../src/shared/workouts/store.ts";
 import { forget_wger_index } from "../src/shared/workouts/wger.ts";
 
@@ -52,7 +51,7 @@ afterEach(() => {
 describe("workouts store", () => {
   it("keeps every workouts record in the table its entity defines, and deletes an exercise by its generated call", () => {
     const { database, store } = open_methods();
-    for (const entity of Object.values(workout_entities)) expect(entity.schema_problems(database)).toEqual([]);
+    expect(schema_problems(database)).toEqual([]);
     const squat = store.save_exercise({ name: "Squat", measurement: "weight" });
     store.remove_exercise(squat);
     expect(store.get_workout_library().exercises).toEqual([]);

@@ -35,7 +35,7 @@ type Settings = Record<string, unknown>;
 function SettingsPointer({ children }: { children: string }) {
   return (
     <p className="muted small">
-      {children} — change under <a href="#/settings">Settings → Workouts</a>.
+      {children}{" — change under "}<a href="#/settings">{"Settings → Workouts"}</a>.
     </p>
   );
 }
@@ -98,8 +98,8 @@ function OneRepMax({ report, units }: { report: TrainingReport; units: ShownUnit
 
   return (
     <div className="stack tight">
-      <h3>One-rep max</h3>
-      <p className="muted">From your best set of each lift in the last 90 days, or a set typed in. An RPE counts the reps left in reserve.</p>
+      <h3>{"One-rep max"}</h3>
+      <p className="muted">{"From your best set of each lift in the last 90 days, or a set typed in. An RPE counts the reps left in reserve."}</p>
       <div className="training-pair">
         <div className="form-rows">
           <FormRow label="Lift" id="training-lift" hint={best && !typed ? `${format_weight(best.weight, units)} × ${best.reps}${best.rpe ? ` at RPE ${best.rpe}` : ""} on ${best.date}` : undefined}>
@@ -136,8 +136,8 @@ function StrengthScores({ report, settings, units }: { report: TrainingReport; s
   const all_picked = big_lifts.every((lift) => picked_or_guessed(settings, `calculators.${lift.key}_exercise`) === "picked");
   return (
     <div className="stack tight">
-      <h3>Strength scores</h3>
-      <p className="muted">Your squat, bench press and deadlift maxes added up and weighed against your body weight, so lifters of any size compare.</p>
+      <h3>{"Strength scores"}</h3>
+      <p className="muted">{"Your squat, bench press and deadlift maxes added up and weighed against your body weight, so lifters of any size compare."}</p>
       <Facts
         rows={big_lifts.map((lift) => {
           const id = report.big_three[lift.key];
@@ -146,7 +146,7 @@ function StrengthScores({ report, settings, units }: { report: TrainingReport; s
         })}
       />
       <SettingsPointer>{all_picked ? "The lifts are picked" : "The lifts are guessed from the names until picked"}</SettingsPointer>
-      {report.total === null ? <p className="muted">Needs a recent set of all three lifts.</p> : (
+      {report.total === null ? <p className="muted">{"Needs a recent set of all three lifts."}</p> : (
         <Facts
           rows={[
             ["Total", format_weight(report.total, units)],
@@ -171,7 +171,7 @@ function Plates({ report, units }: { report: TrainingReport; units: ShownUnits }
 
   return (
     <div className="stack tight">
-      <h3>Plates</h3>
+      <h3>{"Plates"}</h3>
       <div className="training-pair">
         <div className="form-rows">
           <WeightField id="training-plate-target" label="Weight to load" value={target} units={units} on_change={set_target} />
@@ -184,7 +184,7 @@ function Plates({ report, units }: { report: TrainingReport; units: ShownUnits }
             ]}
           />
         )}
-        {target > 0 && load === null && <p className="muted">Lighter than the bar.</p>}
+        {target > 0 && load === null && <p className="muted">{"Lighter than the bar."}</p>}
       </div>
       <SettingsPointer>{`Bar ${format_weight(report.plates.bar, units)} · plates ${shown_plates}`}</SettingsPointer>
     </div>
@@ -198,8 +198,8 @@ function Heart({ report }: { report: TrainingReport }) {
   const bpm = (value: number) => `${Math.round(value)} bpm`;
   return (
     <Card title="Heart-rate zones" subtitle="Karvonen: shares of the reserve between the resting and the maximum pulse">
-      {heart.maximum === null ? <p className="muted">Needs a birth date, set under <a href="#/body/metrics">Body → Metrics</a>.</p> : heart.zones === null ? (
-        <p className="muted">Needs a resting heart rate reading; give a metric the Resting heart rate role under Body → Metrics.</p>
+      {heart.maximum === null ? <p className="muted">{"Needs a birth date, set under "}<a href="#/body/metrics">{"Body → Metrics"}</a>.</p> : heart.zones === null ? (
+        <p className="muted">{"Needs a resting heart rate reading; give a metric the Resting heart rate role under Body → Metrics."}</p>
       ) : (
         <Facts
           rows={[
@@ -262,10 +262,10 @@ function Races({ report, settings, units }: { report: TrainingReport; settings: 
   const name = report.cardio_exercises.find((exercise) => exercise.id === running.exercise_id)?.name;
   return (
     <div className="stack tight">
-      <h3>Race times</h3>
-      <p className="muted">Your fastest run in the last 90 days, by VDOT, predicts the rest by Riegel's formula.</p>
+      <h3>{"Race times"}</h3>
+      <p className="muted">{"Your fastest run in the last 90 days, by VDOT, predicts the rest by Riegel's formula."}</p>
       <SettingsPointer>{name ? `From ${name}, ${picked_or_guessed(settings, "calculators.running_exercise")}` : "No cardio exercise fits running"}</SettingsPointer>
-      {running.best === null ? <p className="muted">Needs a run of 1 km or more, with its time, in the last 90 days.</p> : (
+      {running.best === null ? <p className="muted">{"Needs a run of 1 km or more, with its time, in the last 90 days."}</p> : (
         <>
           <p className="muted">{`From ${format_field("distance", running.best.distance, units)} in ${format_rest(Math.round(running.best.duration))} on ${running.best.date}.`}</p>
           <DataTable caption="Predicted race times" columns={race_columns} rows={running.predictions.map((row) => ({ ...row, units }))} row_key={(row) => row.label} />

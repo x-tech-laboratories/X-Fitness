@@ -4,7 +4,7 @@
 
 import type { JsonSchema, MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
 
-import { categories, category_parent, category_position, day, id_of, moment, number, step, text } from "../api_schemas.ts";
+import { categories, category_parent, category_position, day, id_of, moment, number, step, text } from "@x-tech-laboratories/x-app/api_schemas";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 

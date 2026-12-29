@@ -41,7 +41,7 @@ export function LabelSettings({ settings, set_setting }: PageSettingsProps) {
       >
         <div className="inline-row">
           <Select label="Nutrition label" bare options={label_presets.map((preset): [string, string] => [preset.id, preset.label])} value={label_preset_of(settings).id} on_change={(id) => void set_setting("diet.label", id)} />
-          {changed_shown > 0 && <button type="button" onClick={() => void set_setting("diet.shown", {})}>Reset to label</button>}
+          {changed_shown > 0 && <button type="button" onClick={() => void set_setting("diet.shown", {})}>{"Reset to label"}</button>}
         </div>
       </SettingRow>
       <SettingRow
@@ -51,7 +51,7 @@ export function LabelSettings({ settings, set_setting }: PageSettingsProps) {
         <div className="inline-row">
           <Select label="Targets" bare options={target_presets.map((preset): [string, string] => [preset.id, preset.label])} value={target_preset_of(settings).id} on_change={(id) => void set_setting("diet.targets", id)} />
           {changed_targets.length > 0 && (
-            <button type="button" onClick={() => void Promise.all(changed_targets.map((key) => set_setting(target_key(key), null)))}>Reset to preset</button>
+            <button type="button" onClick={() => void Promise.all(changed_targets.map((key) => set_setting(target_key(key), null)))}>{"Reset to preset"}</button>
           )}
         </div>
       </SettingRow>
@@ -79,8 +79,7 @@ export function NutrientSettings({ settings, set_setting, group }: PageSettingsP
             label={`${info.label} (${unit})`}
             hint={
               follows_plan ? (
-                <>
-                  Follows the plan on <a href="#/goals">Goals</a>.{by_plan ? "" : ` Until the plan has the readings it needs, the preset's ${preset_text}.`}
+                <>{" Follows the plan on "}<a href="#/goals">{"Goals"}</a>.{by_plan ? "" : ` Until the plan has the readings it needs, the preset's ${preset_text}.`}
                 </>
               ) : override === null ? undefined : (
                 `Set by hand; the preset's is ${preset_text}.`
@@ -103,7 +102,7 @@ export function NutrientSettings({ settings, set_setting, group }: PageSettingsP
                 />
               )}
               {override !== null && !follows_plan ? (
-                <button type="button" aria-label={`Reset ${info.label} target`} onClick={() => void set_setting(target_key(info.key), null)}>Reset</button>
+                <button type="button" aria-label={`Reset ${info.label} target`} onClick={() => void set_setting(target_key(info.key), null)}>{"Reset"}</button>
               ) : (
                 <span />
               )}
@@ -150,7 +149,7 @@ export function MealSettings({ settings, set_setting }: PageSettingsProps) {
         </SettingRow>
       ))}
       <SettingRow label="Add a meal" hint={`The shares add up to ${format_amount(shares)}% of the day's energy target.`}>
-        <button type="button" onClick={() => save([...meals, { id: crypto.randomUUID(), name: `Meal ${meals.length + 1}`, start: "", share: 0 }])}>Add meal</button>
+        <button type="button" onClick={() => save([...meals, { id: crypto.randomUUID(), name: `Meal ${meals.length + 1}`, start: "", share: 0 }])}>{"Add meal"}</button>
       </SettingRow>
       <SettingRows specs={schedule_shown} keys={["schedule.remind_meals"]} settings={settings} set_setting={set_setting} />
     </>

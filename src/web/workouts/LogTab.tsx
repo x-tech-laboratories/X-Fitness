@@ -20,7 +20,8 @@ import type { LoggedWorkout, ProgressionReport, WorkoutLibrary } from "../../sha
 import { attempt_value, calls, succeeds, use_data } from "../api.ts";
 import type { ShownUnits } from "../units.ts";
 import { ExerciseSelect } from "./controls.tsx";
-import { RestTimerBar, use_rest_timer } from "./rest_timer.tsx";
+import { CountdownBar, play_chime, use_countdown } from "@x-tech-laboratories/x-app/web/react/time";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 import { field_labels, field_to_shown, field_to_stored, field_unit, format_rest, format_weight } from "./units.ts";
 
 // Loaded lazily so the rich-text editor chunk is only fetched when a workout is open.
@@ -65,7 +66,7 @@ function WorkoutEntryBlock({ entry, exercise, units, rest, on_rest }: EntryProps
         </button>
       </div>
       <CommitInput type="text" aria-label={`Notes for ${name}`} placeholder="Notes…" value={entry.notes} on_commit={(event) => void succeeds(() => calls().update_workout_exercise(entry.id, { notes: event.currentTarget.value }))} />
-      {entry.sets.length === 0 && <p className="muted small">No sets recorded.</p>}
+      {entry.sets.length === 0 && <p className="muted small">{"No sets recorded."}</p>}
       <ol className="workouts-sets">
         {entry.sets.map((set, index) => {
           const is_warmup = Boolean(set.warmup);
@@ -113,7 +114,7 @@ function WorkoutEntryBlock({ entry, exercise, units, rest, on_rest }: EntryProps
       </ol>
       <p className="inline-row">
         <button type="button" onClick={() => void succeeds(() => calls().add_workout_set(entry.id))} aria-label={`Add set to ${name}`}>
-          Add Set
+          {"Add Set"}
         </button>
         <button type="button" onClick={() => void succeeds(() => calls().add_workout_set(entry.id, true))} aria-label={`Add warm-up set to ${name}`}>
           {"Add Warm-up"}
@@ -143,7 +144,10 @@ interface WorkoutCardProps {
 }
 
 function WorkoutCard({ workout, library, units, default_rest, rest_sound }: WorkoutCardProps) {
-  const timer = use_rest_timer(rest_sound);
+  const timer = use_countdown(() => {
+    if (rest_sound) play_chime();
+    toast("Rest over.", { tone: "info" });
+  });
   // Kept until the card is drawn afresh: it confirms what finishing just did.
   const [reports, set_reports] = useState<ProgressionReport[] | null>(null);
   const exercises = new Map(library.exercises.map((exercise) => [exercise.id, exercise]));
@@ -181,15 +185,15 @@ function WorkoutCard({ workout, library, units, default_rest, rest_sound }: Work
       tools={
         <>
           <span className="muted small">{summary.join(" · ")}</span>
-          {!is_open && <Badge tone="good">Finished</Badge>}
+          {!is_open && <Badge tone="good">{"Finished"}</Badge>}
           {is_open && workout.has_session && (
             <button type="button" className="accent solid" onClick={finish}>
-              Finish
+              {"Finish"}
             </button>
           )}
           <HistoryButton kind="workout" item_id={workout.id} name={workout.name || "Workout"} />
           <button type="button" className="danger" onClick={remove} aria-label={`Delete ${workout.name}`}>
-            Delete
+            {"Delete"}
           </button>
         </>
       }
@@ -226,7 +230,7 @@ function WorkoutCard({ workout, library, units, default_rest, rest_sound }: Work
           if (exercise_id) void succeeds(() => calls().add_workout_exercise(workout.id, exercise_id));
         }}
       />
-      {is_open && <RestTimerBar timer={timer} />}
+      {is_open && <CountdownBar timer={timer} label="Rest timer" running_detail="resting" format={format_rest} class_name="workouts-rest" clock_class="workouts-rest-clock" bar_class="workouts-rest-bar" />}
     </Section>
   );
 }
@@ -259,10 +263,10 @@ export function LogTab({ library, units, default_rest, rest_sound, initial_day }
         <span className="inline-row">
           <Select label="Session" bare options={[["", session_groups.some((group) => group.options.length) ? "Start from a session…" : "No sessions yet"]]} groups={session_groups} value={session_id} on_change={set_session_id} />
           <button type="button" className="accent solid" disabled={!session_id} onClick={() => void start(session_id)}>
-            Start
+            {"Start"}
           </button>
           <button type="button" onClick={() => void start(null)}>
-            Empty Workout
+            {"Empty Workout"}
           </button>
         </span>
       </Toolbar>

@@ -215,7 +215,7 @@ export function ReportsTab({ library, units, weekly_target, week_start, today }:
       class: "actions-cell",
       cell: (row) => (
         <button type="button" onClick={() => open_exercise(row.exercise.id)} aria-label={`Report on ${row.exercise.name}`}>
-          Report
+          {"Report"}
         </button>
       ),
     },
@@ -261,7 +261,7 @@ export function ReportsTab({ library, units, weekly_target, week_start, today }:
               {data.leaders.map((board) => (
                 <Card key={board.key} title={board.label}>
                   {board.rows.length === 0 ? (
-                    <p className="muted small">Nothing ranked yet.</p>
+                    <p className="muted small">{"Nothing ranked yet."}</p>
                   ) : (
                     <ol className="close-list workouts-board">
                       {board.rows.map((row) => (

@@ -81,7 +81,7 @@ function listed_rows(rows: NutrientRow[], keep: (info: NutrientInfo) => boolean)
 // The nutrients Settings shows and those the food has, as one tree table in the units they are shown in, and every
 // nutrient, folded by group, once All nutrients is picked. on_change gets the value as stored.
 export function NutrientTable({ shown, values, energy, on_change }: NutrientFieldsProps & { shown: NutrientInfo[] }) {
-  const tree = useMemo(nutrient_tree, []);
+  const tree = useMemo(() => nutrient_tree(), []);
   const [all, set_all] = useState(false);
   // The short list opens whole; all of them start folded, so a group opens to what it holds.
   const [expanded, set_expanded] = useState<string[] | true>(true);

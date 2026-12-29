@@ -46,7 +46,7 @@ describe("sidebar", () => {
     fake_page();
     render(<App />);
 
-    const tree = screen.getByRole("tree", { name: "Main" });
+    const tree = await screen.findByRole("tree", { name: "Main" });
     expect(within(tree).getAllByRole("treeitem").map((row) => row.getAttribute("aria-level"))).toContain("2");
     expect(tree.querySelector("[data-id='section:overview']")?.getAttribute("aria-selected")).toBe("true");
 
@@ -61,7 +61,7 @@ describe("sidebar", () => {
     fake_page();
     render(<App />);
 
-    const tree = screen.getByRole("tree", { name: "Main" });
+    const tree = await screen.findByRole("tree", { name: "Main" });
     for (const section of ["workouts", "diet", "body"]) expect(tree.querySelector(`[data-id^='${section}/']`)?.getAttribute("data-id")).toBe(`${section}/reports`);
     go("#/diet");
     expect(await screen.findByRole("heading", { level: 1, name: /Reports/ })).toBeTruthy();

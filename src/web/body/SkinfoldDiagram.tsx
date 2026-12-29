@@ -212,14 +212,14 @@ export function SkinfoldDiagram({ folds }: { folds: Skinfold[] }) {
 // A small "Where" button beside a skinfold metric's name, opening the picture of its site in a popover.
 export function SkinfoldWhere({ fold, name }: { fold: Skinfold; name: string }) {
   const [open, set_open] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
+  const [anchor, set_anchor] = useState<HTMLButtonElement | null>(null);
   // A press on the button closes an open popover before the click lands, so the click goes by how it was at the press.
   const open_at_press = useRef<boolean | null>(null);
 
   return (
     <>
       <button
-        ref={button}
+        ref={set_anchor}
         type="button"
         className="link small"
         aria-label={`Where to pinch for ${name}`}
@@ -231,10 +231,10 @@ export function SkinfoldWhere({ fold, name }: { fold: Skinfold; name: string }) 
           set_open(!was_open);
         }}
       >
-        Where
+        {"Where"}
       </button>
       {open && (
-        <Popover anchor={button.current} label={`Where to pinch for ${name}`} on_close={() => set_open(false)}>
+        <Popover anchor={anchor} label={`Where to pinch for ${name}`} on_close={() => set_open(false)}>
           <div className="skinfold-where">
             <SkinfoldDiagram folds={[fold]} />
           </div>

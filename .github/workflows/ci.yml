@@ -1,3 +1,4 @@
+# ── X-App's part, written by npx x-app files ──
 name: CI
 
 on:
@@ -16,12 +17,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Checked once, in the merge queue; skipped on the pull request, which the ruleset takes as passed, and on the queue's push.
   ci:
-    # The merge queue checks each change once, on the commit that lands: skipped, which the ruleset takes as passed, on
-    # the pull request before it and on the push the queue makes.
     if: github.event_name != 'pull_request' && (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]')
     runs-on: ubuntu-latest
-    # pull-requests: read lets the merge queue run read the pull request's title to check it.
+    # The merge queue's run reads the pull request's title, to check it as it lands.
     permissions:
       contents: read
       pull-requests: read
@@ -30,12 +30,13 @@ jobs:
     steps:
       - id: ci
         uses: x-tech-laboratories/X-App/.github/actions/app-ci@main
+        # ── The app's own inputs of app-ci and steps after it go below ──
         with:
           extra-checks: descriptions
+  # ── X-App's part, written by npx x-app files ──
 
   # Builds the deployed package and the desktop app, so a dependency bump that breaks either fails here.
   nix:
-    # Skipped, which the ruleset takes as passed, when the change cannot affect the packages.
     needs: ci
     if: needs.ci.outputs.nix != 'false'
     runs-on: ubuntu-latest
@@ -45,8 +46,9 @@ jobs:
       - uses: x-tech-laboratories/X-App/.github/actions/app-nix@main
         with:
           targets: ./nix#default ./nix#desktop
+      # ── The app's own steps of the nix job go below ──
+  # ── X-App's part, written by npx x-app files ──
 
-  # Every push to main that ships something builds the Android package, signed with the key x-app-android-key made.
   android:
     needs: ci
     if: ${{ github.event_name == 'push' && !failure() && !cancelled() }}
@@ -61,7 +63,6 @@ jobs:
           keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
 
-  # Every push to main that ships something builds the desktop app's AppImage and Flatpak bundle.
   linux:
     needs: ci
     if: ${{ github.event_name == 'push' && !failure() && !cancelled() }}
@@ -71,8 +72,6 @@ jobs:
     steps:
       - uses: x-tech-laboratories/X-App/.github/actions/app-linux@main
 
-  # Each such push is published as the latest release, v<version>.<run>, with the APK, the AppImage and the Flatpak,
-  # which Obtainium follows.
   release:
     needs: [android, linux]
     if: ${{ !cancelled() && needs.android.result == 'success' && needs.linux.result == 'success' }}
@@ -81,3 +80,4 @@ jobs:
       contents: write
     steps:
       - uses: x-tech-laboratories/X-App/.github/actions/app-release@main
+  # ── The app's own jobs go below ──

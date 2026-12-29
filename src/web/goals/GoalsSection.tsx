@@ -133,7 +133,7 @@ function GoalCard({ info, goal, report, units, on_cleared, on_removed }: GoalCar
         <Toolbar>
           <FillButton info={info} report={report} units={units} />
           <button type="button" className="danger" aria-label={`Remove the ${info.label.toLowerCase()} goal`} onClick={() => void remove()}>
-            Remove
+            {"Remove"}
           </button>
         </Toolbar>
       </div>
@@ -146,8 +146,8 @@ function GoalCard({ info, goal, report, units, on_cleared, on_removed }: GoalCar
 // A button that opens a menu of the goals not yet set, hung below it.
 function AddGoal({ free, on_add }: { free: GoalInfo[]; on_add: (key: BodyGoalKey) => void }) {
   const [open, set_open] = useState(false);
+  const [place, set_place] = useState<DOMRect | null>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const place = button.current?.getBoundingClientRect();
   // A press on the button closes an open menu before the click lands, so the click goes by how it was at the press.
   const open_at_press = useRef<boolean | null>(null);
   return (
@@ -163,10 +163,11 @@ function AddGoal({ free, on_add }: { free: GoalInfo[]; on_add: (key: BodyGoalKey
         onClick={() => {
           const was_open = open_at_press.current ?? open;
           open_at_press.current = null;
+          if (!was_open) set_place(button.current?.getBoundingClientRect() ?? null);
           set_open(!was_open);
         }}
       >
-        Add goal
+        {"Add goal"}
       </button>
       {open && (
         <ContextMenu
@@ -195,10 +196,10 @@ export function GoalsSection({ report, units }: { report: CalculationsReport; un
   return (
     <Section title="Where I want to be" tools={<AddGoal free={free} on_add={keep} />}>
       <p className="muted">
-        Your goals, each a number of its own: the weight, body fat or a girth you want to reach. They are apart from the metrics on Body → Metrics, which say only what you measure.
+        {"Your goals, each a number of its own: the weight, body fat or a girth you want to reach. They are apart from the metrics on Body → Metrics, which say only what you measure."}
       </p>
       {shown.length === 0 ? (
-        <p className="muted">No goals yet; add one with Add goal.</p>
+        <p className="muted">{"No goals yet; add one with Add goal."}</p>
       ) : (
         <Cards>
           {shown.map((info) => (

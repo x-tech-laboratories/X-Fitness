@@ -11,12 +11,13 @@ import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
 import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
 import { entity_words } from "@x-tech-laboratories/x-app/web/react/entity_views";
 
-import { recipe_entity } from "../../shared/diet/entities.ts";
+import { recipe_entity } from "../../records.ts";
 
 import { by_id, food_label, food_units, normalize_recipe, nutrients, recipe_nutrients_per_serving, serving_unit, type FoodsById, type Ingredient, type Nutrients, type Recipe } from "../../shared/diet/model.ts";
 import type { DietData } from "../../shared/diet/store.ts";
 import { attempt_value, calls } from "../api.ts";
-import { categorized_groups, CategoryPaths, category_paths_text, category_tree_paths } from "../categories.tsx";
+import { categorized_groups } from "@x-tech-laboratories/x-app/web/react/categorized_select";
+import { CategoryPaths, category_paths_text, category_tree_paths } from "@x-tech-laboratories/x-app/web/react/category_manager";
 import { format_amount, format_nutrient } from "./format.ts";
 import { serving_label } from "./widgets.tsx";
 
@@ -72,7 +73,7 @@ function recipe_spec(data: DietData, foods: FoodsById, energy: EnergyUnit): Form
             new_row: () => ({ food_id: "", amount: 1, unit: "" }),
             add_form: {
               title: "Add ingredient",
-              spec: { sections: [{ heading: null, fields: [{ kind: "choice", key: "food_id", label: "Food", placeholder: "Pick a food…", options: [["", "Pick a food…"]], groups: categorized_groups(data.foods, data.categories, food_label) }] }] },
+              spec: { sections: [{ heading: null, fields: [{ kind: "choice", key: "food_id", label: "Food", placeholder: "Pick a food…", options: [["", "Pick a food…"]], groups: categorized_groups(data.foods, data.categories, { label_of: food_label }) }] }] },
               can_save: (ingredient: Ingredient) => Boolean(foods[ingredient.food_id]),
               complete: (ingredient: Ingredient) => ({ ...ingredient, amount: foods[ingredient.food_id]!.serving_size, unit: foods[ingredient.food_id]!.serving_unit }),
             },

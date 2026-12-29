@@ -6,7 +6,7 @@
 
 import type { GramUnit } from "@x-tech-laboratories/x-app/units";
 
-import { is_in_category, normalize_category_refs, type Category } from "../category_tree.ts";
+import { has_category_id as is_in_category, normalize_category_refs, type Category } from "@x-tech-laboratories/x-app/categories";
 
 // ── Nutrients ────────────────────────────────────────────────────────────────
 

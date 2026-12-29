@@ -1,0 +1,45 @@
+{
+  "name": "x-fitness",
+  "display_name": "X-Fitness",
+  "env_prefix": "X_FITNESS",
+  "description": "Workouts, diet and body measurements, synced through your own server",
+  "module_description": "a web app that its devices sync with",
+  "desktop_comment": "Workouts, diet and body measurements, synced through your own server",
+  "link_scheme": "x-fitness",
+  "app_id": "com.xtechlaboratories.xfitness",
+  "port": 7730,
+  "sync_port": 23931,
+  "database_file": "fitness.db",
+  "sync_example": "https://fitness.example.org/api/",
+  "desktop_categories": [
+    "Utility",
+    "Sports"
+  ],
+  "launcher_actions": [
+    {
+      "id": "1-overview",
+      "label": "Overview",
+      "opens": "overview"
+    },
+    {
+      "id": "2-history",
+      "label": "History",
+      "opens": "history"
+    },
+    {
+      "id": "3-diet",
+      "label": "Diet",
+      "opens": "diet"
+    },
+    {
+      "id": "4-workouts",
+      "label": "Workouts",
+      "opens": "workouts"
+    },
+    {
+      "id": "5-body",
+      "label": "Body",
+      "opens": "body"
+    }
+  ]
+}

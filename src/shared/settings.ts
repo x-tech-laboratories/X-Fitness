@@ -15,6 +15,8 @@ export const common_setting_defaults = {
   energy_unit: "kcal",
   // The day a week starts on, 0 for Sunday and 1 for Monday.
   week_start: 1,
+  // The page opened first when no route is given.
+  default_page: "overview",
 };
 
 export const common_settings = settings_of(common_setting_defaults);

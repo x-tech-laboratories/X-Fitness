@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
 
-import { bind_methods, open_store, type FitnessMethods } from "../src/shared/store.ts";
+import { bind_methods, open_store, referenced_files, type FitnessMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
 import { BodyView } from "../src/web/body/index.tsx";
 
@@ -132,5 +132,23 @@ describe("progress photos page", () => {
     const front = await screen.findByRole("region", { name: "Front" });
     await waitFor(() => expect([...front.querySelectorAll("img")].map((image) => image.getAttribute("src"))).toEqual([picture("old front"), picture("new front")]));
     expect(within(screen.getByRole("region", { name: "Back" })).getByText("No photo in this pose.")).toBeTruthy();
+  });
+
+  it("accepts SHA-256 synced file names and reports them from referenced_files", () => {
+    const database = new DatabaseSync(":memory:");
+    open_store(database);
+    const store = bind_methods(() => database, () => undefined);
+    const full_hash = "a".repeat(64);
+    const thumb_hash = "b".repeat(64);
+    const exercise_hash = "c".repeat(64);
+
+    const photo_id = store.save_body_photo({ date: "2026-11-10", pose: "front", picture: full_hash, thumbnail: thumb_hash });
+    store.save_exercise({ name: "Squat", measurement: "weight", picture: exercise_hash });
+
+    expect(referenced_files(database).sort()).toEqual([full_hash, thumb_hash, exercise_hash]);
+
+    // Deleting the photo keeps its hashes referenced via history so restore still has the files.
+    store.delete_body_photo(photo_id);
+    expect(referenced_files(database).sort()).toEqual([full_hash, thumb_hash, exercise_hash]);
   });
 });

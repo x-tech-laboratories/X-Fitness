@@ -113,8 +113,7 @@ function Energy({ report, settings, units }: { report: CalculationsReport; setti
           measured !== null && ["Days in the diary", String(measured.days_logged)],
         ]}
       />
-      <p className="muted small">
-        The BMR formula and the days measured over are under <a href="#/settings">Settings → Calculators</a>.
+      <p className="muted small">{" The BMR formula and the days measured over are under "}<a href="#/settings">{"Settings → Calculators"}</a>.
       </p>
     </>
   );
@@ -202,7 +201,7 @@ function DailyTargets({ report, units }: { report: CalculationsReport; units: Sh
       {!following && (
         <Toolbar>
           <button type="button" className="accent solid" disabled={ready.length === 0} aria-label="Apply the daily targets once" onClick={() => void apply_once(ready)}>
-            Apply once
+            {"Apply once"}
           </button>
         </Toolbar>
       )}
@@ -214,8 +213,8 @@ function DailyTargets({ report, units }: { report: CalculationsReport; units: Sh
 
 function Timeline({ report, units }: { report: CalculationsReport; units: ShownUnits }) {
   const { progress } = report;
-  if (report.measures.weight <= 0) return <p className="muted">Needs a weight reading.</p>;
-  if (progress === null) return <p className="muted">Needs a goal weight, set above under Where I want to be.</p>;
+  if (report.measures.weight <= 0) return <p className="muted">{"Needs a weight reading."}</p>;
+  if (progress === null) return <p className="muted">{"Needs a goal weight, set above under Where I want to be."}</p>;
   const when = (weeks: number | null, why: string) => (weeks === null ? why : weeks === 0 ? "Reached" : `${shift_day(report.date, Math.round(weeks * 7))}, in ${format_number(weeks)} weeks`);
   const trend = progress.trend_weekly_change;
   return (
@@ -237,23 +236,23 @@ export function PlanSection({ report, settings, units }: { report: CalculationsR
   return (
     <Section title="How I get there">
       <div className="stack tight">
-        <h3>Pace</h3>
+        <h3>{"Pace"}</h3>
         <Pace report={report} settings={settings} units={units} />
       </div>
       <div className="stack tight">
-        <h3>Energy</h3>
+        <h3>{"Energy"}</h3>
         <Energy report={report} settings={settings} units={units} />
       </div>
       <div className="stack tight">
-        <h3>Eating</h3>
+        <h3>{"Eating"}</h3>
         <Eating report={report} settings={settings} units={units} />
       </div>
       <div className="stack tight">
-        <h3>Daily targets</h3>
+        <h3>{"Daily targets"}</h3>
         <DailyTargets report={report} units={units} />
       </div>
       <div className="stack tight">
-        <h3>When you get there</h3>
+        <h3>{"When you get there"}</h3>
         <Timeline report={report} units={units} />
       </div>
     </Section>

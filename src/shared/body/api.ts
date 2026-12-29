@@ -4,7 +4,7 @@
 
 import type { MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
 
-import { day, id_of, step, text } from "../api_schemas.ts";
+import { day, id_of, step, text } from "@x-tech-laboratories/x-app/api_schemas";
 import { photo_poses } from "./photos.ts";
 import { body_goal_keys, metric_roles } from "./readings.ts";
 
