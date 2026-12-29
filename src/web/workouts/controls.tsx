@@ -2,9 +2,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { PlacedCategory } from "../../shared/category_tree.ts";
+import type { PlacedCategory } from "@x-tech-laboratories/x-app/categories";
 import type { Exercise } from "../../shared/workouts/model.ts";
-import { CategorizedSelect } from "../categories.tsx";
+import { CategorizedSelect } from "@x-tech-laboratories/x-app/web/react/categorized_select";
 
 // ── Exercise picker ──────────────────────────────────────────────────────────
 

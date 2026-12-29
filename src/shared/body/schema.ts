@@ -5,11 +5,11 @@
 import { index, primaryKey, real, sqliteTable, text } from "@x-tech-laboratories/x-app/drizzle";
 import { drizzle_table } from "@x-tech-laboratories/x-app/entity_drizzle";
 
-import { body_metric_entity, body_photo_entity } from "./entities.ts";
+import { records } from "../../records.ts";
 
 // ── Tables ───────────────────────────────────────────────────────────────────
 
-export const body_metrics = drizzle_table(body_metric_entity);
+export const body_metrics = drizzle_table({ table: records.body_metric.table, fields: records.body_metric.fields });
 
 // Readings, days and goals are keyed by what they are about rather than an id, so they stay plain tables.
 export const body_readings = sqliteTable(
@@ -35,7 +35,7 @@ export const body_goals = sqliteTable("body_goals", {
   value: real().notNull(),
 });
 
-export const body_photos = drizzle_table(body_photo_entity, { extra: (table) => [index("body_photos_by_date").on(table.date)] });
+export const body_photos = drizzle_table({ table: records.body_photo.table, fields: records.body_photo.fields }, { extra: (table) => [index("body_photos_by_date").on(table.date)] });
 
 // Parents first, as sync applies them.
 export const body_tables = [body_metrics, body_readings, body_days, body_goals, body_photos];

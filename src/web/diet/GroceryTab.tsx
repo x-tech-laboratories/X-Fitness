@@ -8,11 +8,12 @@ import { useMemo } from "react";
 import { entity_columns, entity_form_spec, entity_words } from "@x-tech-laboratories/x-app/web/react/entity_views";
 import { SpecRecords } from "@x-tech-laboratories/x-app/web/react/spec_form";
 
-import { grocery_item_entity } from "../../shared/diet/entities.ts";
+import { grocery_item_entity } from "../../records.ts";
 import { by_id, food_label, food_units, normalize_names, type Food, type GroceryItem } from "../../shared/diet/model.ts";
 import type { DietData, GroceryChanges } from "../../shared/diet/store.ts";
 import { attempt_value, calls } from "../api.ts";
-import { categorized_groups, category_paths_text } from "../categories.tsx";
+import { categorized_groups } from "@x-tech-laboratories/x-app/web/react/categorized_select";
+import { category_paths_text } from "@x-tech-laboratories/x-app/web/react/category_manager";
 
 // ── Views ────────────────────────────────────────────────────────────────────
 
@@ -32,7 +33,7 @@ function use_views(data: DietData, foods: Record<string, Food>, prefill_comment:
       food_id: {
         // A new line picks a food not on the list yet, found by its categories; a line's food stays as it was added.
         options: [["", on_list.size >= data.foods.length ? "Every food is already listed" : "Select food…"] as [string, string]],
-        groups: (line: GroceryItem) => categorized_groups(data.foods, data.categories, food_label, line.id ? undefined : on_list),
+        groups: (line: GroceryItem) => categorized_groups(data.foods, data.categories, { label_of: food_label, exclude: line.id ? undefined : on_list }),
         hidden: (line: GroceryItem) => line.id !== "",
         // Picking a food offers its own unit, brand and, when Settings asks, comment; the line keeps its own copy.
         on_pick: (_line: GroceryItem, id: string) => ({ unit: foods[id]?.serving_unit ?? "", brand: foods[id]?.brand ?? "", ...(prefill_comment ? { comment: foods[id]?.comment ?? "" } : {}) }),
@@ -79,7 +80,7 @@ export function GroceryTab({ data, settings }: { data: DietData; settings: Recor
         new_row={new_line}
         on_remove={(item) => void attempt_value(() => calls().remove_grocery_item(item.id))}
         wrap_class="fit"
-        tools={<button type="button" disabled={done_count === 0} onClick={() => void attempt_value(() => calls().clear_bought_groceries())}>Clear checked ({done_count})</button>}
+        tools={<button type="button" disabled={done_count === 0} onClick={() => void attempt_value(() => calls().clear_bought_groceries())}>{"Clear checked ("}{done_count})</button>}
       />
     </div>
   );

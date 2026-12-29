@@ -21,6 +21,7 @@ import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions
 
 import { photo_poses, pose_label, type PhotoPose, type PhotoSummary } from "../../shared/body/photos.ts";
 import { calls, succeeds, use_data } from "../api.ts";
+import { store_picture, use_picture_src } from "@x-tech-laboratories/x-app/app/web/pictures";
 
 // ── Pictures ─────────────────────────────────────────────────────────────────
 
@@ -34,10 +35,11 @@ interface Taken {
 }
 
 async function take_picture(file: File): Promise<Taken> {
-  const [picture, thumbnail] = await Promise.all([
+  const [raw_picture, raw_thumbnail] = await Promise.all([
     shrink_picture(file, { largest_side: full_side, quality: 0.85 }),
     shrink_picture(file, { largest_side: thumbnail_side, quality: 0.8 }),
   ]);
+  const [picture, thumbnail] = await Promise.all([store_picture(raw_picture), store_picture(raw_thumbnail)]);
   return { picture, thumbnail };
 }
 
@@ -68,6 +70,11 @@ interface PhotoDialogProps {
   on_close: () => void;
 }
 
+function PhotoPreview({ value, alt }: { value: string | undefined; alt: string }) {
+  const src = use_picture_src(value);
+  return src ? <img className="body-photo-whole" src={src} alt={alt} /> : <p className="muted">{"Loading…"}</p>;
+}
+
 function photo_spec(picture: string | undefined): FormSpec<Draft> {
   return {
     sections: [
@@ -76,7 +83,7 @@ function photo_spec(picture: string | undefined): FormSpec<Draft> {
         fields: [
           {
             kind: "custom",
-            draw: (draft) => (picture ? <img className="body-photo-whole" src={picture} alt={photo_name(draft)} /> : <p className="muted">Loading…</p>),
+            draw: (draft) => <PhotoPreview value={picture} alt={photo_name(draft)} />,
           },
           { kind: "date", key: "date", label: "Day" },
           { kind: "choice", key: "pose", label: "Pose", options: photo_poses.map((pose): [PhotoPose, string] => [pose.key, pose.label]) },
@@ -114,7 +121,7 @@ function PhotoDialog({ id, taken, start, on_close }: PhotoDialogProps) {
       buttons={
         id && photo && (
           <button type="button" className="danger" onClick={remove}>
-            Delete
+            {"Delete"}
           </button>
         )
       }
@@ -137,6 +144,29 @@ function remove_photo(photo: PhotoSummary): void {
 
 // ── Gallery ──────────────────────────────────────────────────────────────────
 
+function PhotoTile({ photo }: { photo: PhotoSummary }) {
+  const image = use_picture_src(photo.thumbnail);
+  return (
+    <MediaTile
+      title={pose_label(photo.pose)}
+      href={photo_link(photo.id)}
+      image={image}
+      on_open={() => open_photo(photo.id)}
+      lines={[photo.comment && <span className="muted">{photo.comment}</span>]}
+      actions={
+        <MenuButton
+          label={`Actions for the ${photo_name(photo).toLowerCase()}`}
+          items={[
+            { label: "Open", run: () => open_photo(photo.id) },
+            { label: "History", run: () => open_item_history("body_photo", photo.id, photo_name(photo)) },
+            { label: "Delete", run: () => remove_photo(photo), danger: true, separator_before: true },
+          ]}
+        />
+      }
+    />
+  );
+}
+
 // The photos newest day first, each day's under its date.
 function Gallery({ photos }: { photos: PhotoSummary[] }) {
   const days = [...new Set(photos.map((photo) => photo.date))];
@@ -149,24 +179,7 @@ function Gallery({ photos }: { photos: PhotoSummary[] }) {
             {photos
               .filter((photo) => photo.date === date)
               .map((photo) => (
-                <MediaTile
-                  key={photo.id}
-                  title={pose_label(photo.pose)}
-                  href={photo_link(photo.id)}
-                  image={photo.thumbnail}
-                  on_open={() => open_photo(photo.id)}
-                  lines={[photo.comment && <span className="muted">{photo.comment}</span>]}
-                  actions={
-                    <MenuButton
-                      label={`Actions for the ${photo_name(photo).toLowerCase()}`}
-                      items={[
-                        { label: "Open", run: () => open_photo(photo.id) },
-                        { label: "History", run: () => open_item_history("body_photo", photo.id, photo_name(photo)) },
-                        { label: "Delete", run: () => remove_photo(photo), danger: true, separator_before: true },
-                      ]}
-                    />
-                  }
-                />
+                <PhotoTile key={photo.id} photo={photo} />
               ))}
           </MediaGrid>
         </section>
@@ -180,12 +193,13 @@ function Gallery({ photos }: { photos: PhotoSummary[] }) {
 // One day's photo in a pose at its whole size, or a line saying there is none.
 function ComparedPhoto({ photo, date }: { photo: PhotoSummary | undefined; date: string }) {
   const whole = use_data((api) => (photo ? api.get_body_photo(photo.id) : Promise.resolve(null)), [photo?.id]);
+  const src = use_picture_src(whole.data?.picture ?? photo?.thumbnail);
   return (
     <figure className="body-photo-compared">
       {photo ? (
-        <img className="body-photo-whole" src={whole.data?.picture ?? photo.thumbnail} alt={photo_name(photo)} />
+        <img className="body-photo-whole" src={src} alt={photo_name(photo)} />
       ) : (
-        <p className="muted">No photo in this pose.</p>
+        <p className="muted">{"No photo in this pose."}</p>
       )}
       <figcaption className="muted small">{photo?.comment ? `${date}: ${photo.comment}` : date}</figcaption>
     </figure>

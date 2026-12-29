@@ -14,7 +14,7 @@ import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
 import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
 import { SpecDialog, type FormSpec, type NumberSpec } from "@x-tech-laboratories/x-app/web/react/spec_form";
 
-import { category_path_text } from "../../shared/category_tree.ts";
+import { category_path_text } from "@x-tech-laboratories/x-app/categories";
 import {
   is_progressable,
   measurement_of,
@@ -33,7 +33,7 @@ import {
 } from "../../shared/workouts/model.ts";
 import type { WorkoutLibrary } from "../../shared/workouts/store.ts";
 import { calls, succeeds } from "../api.ts";
-import { categorized_groups } from "../categories.tsx";
+import { categorized_groups } from "@x-tech-laboratories/x-app/web/react/categorized_select";
 import type { ShownUnits } from "../units.ts";
 import { field_labels, field_to_shown, field_to_stored, field_unit, format_field, format_rest } from "./units.ts";
 
@@ -254,14 +254,14 @@ export function ProgramsTab({ library, units, default_rest }: ProgramsTabProps) 
               <>
                 <span className="muted small">{`${program.sessions.length} session(s)`}</span>
                 <button type="button" onClick={() => set_editing({ program, session: null })}>
-                  Add Session
+                  {"Add Session"}
                 </button>
                 <button type="button" onClick={() => rename.start(program)} aria-label={`Rename ${program.name}`}>
-                  Rename
+                  {"Rename"}
                 </button>
                 <HistoryButton kind="program" item_id={program.id} name={program.name} />
                 <button type="button" className="danger" onClick={() => delete_program(program)} aria-label={`Delete ${program.name}`}>
-                  Delete
+                  {"Delete"}
                 </button>
               </>
             }
@@ -281,10 +281,10 @@ export function ProgramsTab({ library, units, default_rest }: ProgramsTabProps) 
                   <div className="spread-row">
                     <span className="inline-row">
                       <button type="button" className="accent solid" onClick={() => void start(session)} aria-label={`Start ${session.name} today`}>
-                        Start Today
+                        {"Start Today"}
                       </button>
                       <button type="button" onClick={() => set_editing({ program, session })} aria-label={`Edit ${session.name}`}>
-                        Edit
+                        {"Edit"}
                       </button>
                     </span>
                     <RowActions

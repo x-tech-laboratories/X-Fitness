@@ -4,7 +4,7 @@
 
 import type { MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
 
-import { day } from "../api_schemas.ts";
+import { day } from "@x-tech-laboratories/x-app/api_schemas";
 
 // ── Calls ────────────────────────────────────────────────────────────────────
 

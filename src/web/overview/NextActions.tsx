@@ -35,7 +35,7 @@ function columns(now: Date): TableColumn<NextAction>[] {
       label: "What",
       cell: (action) => (
         <>
-          <a href={hrefs[action.kind]}>{action.title}</a> {action.overdue && <Badge tone="warn">Missed</Badge>}
+          <a href={hrefs[action.kind]}>{action.title}</a> {action.overdue && <Badge tone="warn">{"Missed"}</Badge>}
         </>
       ),
       text: (action) => action.title,
@@ -51,7 +51,7 @@ export function NextActions() {
   const moment = format_local(now, true);
   const actions = use_data((api) => api.list_next_actions(moment), [moment]);
   return (
-    <Section title="Next up" tools={<a href="#/settings">Schedule</a>}>
+    <Section title="Next up" tools={<a href="#/settings">{"Schedule"}</a>}>
       <Loaded resource={actions}>
         {(list) =>
           list.length === 0 ? (

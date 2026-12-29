@@ -84,8 +84,8 @@ function field_hint(label: string, state: FieldState): ReactNode {
   if (!state.changed) return state.source || undefined;
   return (
     <span className="inline-row">
-      <Badge tone="info">Changed</Badge>
-      <button type="button" className="small" aria-label={`Reset ${label}`} onClick={state.reset}>Reset</button>
+      <Badge tone="info">{"Changed"}</Badge>
+      <button type="button" className="small" aria-label={`Reset ${label}`} onClick={state.reset}>{"Reset"}</button>
     </span>
   );
 }
@@ -95,8 +95,7 @@ function reading_source(report: CalculationsReport, measure: string): ReactNode 
   const source = report.sources[measure];
   if (!source) {
     return (
-      <>
-        No metric has this role; see <a href="#/body/metrics">Body → Metrics</a>
+      <>{" No metric has this role; see "}<a href="#/body/metrics">{"Body → Metrics"}</a>
       </>
     );
   }
@@ -214,7 +213,7 @@ function LogBodyFat({ report, value, method }: { report: CalculationsReport; val
   if (!metric) return null;
   const rounded = Math.round(value * 10) / 10;
   const log = () => succeeds(() => calls().set_body_reading(metric.id, today(), rounded), `Logged ${percent(rounded)} as today's ${metric.name}.`);
-  return <button type="button" aria-label={`Log the ${method} body fat as today's ${metric.name}`} onClick={() => void log()}>Log</button>;
+  return <button type="button" aria-label={`Log the ${method} body fat as today's ${metric.name}`} onClick={() => void log()}>{"Log"}</button>;
 }
 
 const body_fat_columns: TableColumn<BodyFatRow>[] = [
@@ -227,12 +226,12 @@ const body_fat_columns: TableColumn<BodyFatRow>[] = [
       ) : (
         <span className="inline-row">
           {percent(row.value)}
-          {row.used && <Badge tone="good" title="Lean mass and FFMI are worked out from this one">Used</Badge>}
+          {row.used && <Badge tone="good" title="Lean mass and FFMI are worked out from this one">{"Used"}</Badge>}
         </span>
       ),
   },
   // No label, so a phone's card shows the Log button alone.
-  { label: "", header: <span className="visually-hidden">Log</span>, id: "actions", class: "actions-cell", cell: (row) => row.log },
+  { label: "", header: <span className="visually-hidden">{"Log"}</span>, id: "actions", class: "actions-cell", cell: (row) => row.log },
 ];
 
 function BodyFatCard({ report, measures, results }: { report: CalculationsReport; measures: Measures; results: Calculations }) {
@@ -319,8 +318,7 @@ function Results({ report, measures, units }: { report: CalculationsReport; meas
                 />
               )}
               {report.measured && (
-                <p className="muted small">
-                  Measured from your log: {kcal(report.measured.tdee)} — see <a href="#/goals">Goals</a>.
+                <p className="muted small">{" Measured from your log: "}{kcal(report.measured.tdee)}{" — see "}<a href="#/goals">{"Goals"}</a>.
                 </p>
               )}
             </div>
@@ -342,16 +340,16 @@ function Inputs({ report, measures, changes, set_changes, units }: { report: Cal
   const reading = (key: FieldKey, measure: string = key) => state(key, reading_source(report, measure));
   const on_metrics = (text: string) => (
     <>
-      {text} under <a href="#/body/metrics">Body → Metrics</a>
+      {text}{" under "}<a href="#/body/metrics">{"Body → Metrics"}</a>
     </>
   );
   const any_fold = skinfolds.some((fold) => (measures.skinfolds[fold.key] ?? 0) > 0);
 
   return (
-    <Section title="Your numbers" tools={<button type="button" disabled={!has_changes(changes)} onClick={() => set_changes(() => ({}))}>Use my readings</button>}>
-      <p className="muted">Filled in from your latest readings. Change any to try other numbers; nothing here is saved.</p>
+    <Section title="Your numbers" tools={<button type="button" disabled={!has_changes(changes)} onClick={() => set_changes(() => ({}))}>{"Use my readings"}</button>}>
+      <p className="muted">{"Filled in from your latest readings. Change any to try other numbers; nothing here is saved."}</p>
       <div className="stack tight">
-        <h3>You</h3>
+        <h3>{"You"}</h3>
         <div className="form-rows">
           <FormRow label="Sex" id="calculator-sex" hint={field_hint("Sex", state("sex", report.measures.sex ? null : on_metrics("Set yours")))}>
             <Select bare id="calculator-sex" label="Sex" options={sex_options} value={measures.sex} on_change={(sex) => change({ sex })} />
@@ -361,7 +359,7 @@ function Inputs({ report, measures, changes, set_changes, units }: { report: Cal
         </div>
       </div>
       <div className="stack tight">
-        <h3>Readings</h3>
+        <h3>{"Readings"}</h3>
         <div className="form-rows">
           <MeasureField id="calculator-weight" label="Weight" measured={body_measures.weight} value={measures.weight} units={units} state={reading("weight")} on_change={(weight) => change({ weight })} />
           <PlainField id="calculator-body-fat" label="Body fat" unit="%" value={measures.body_fat} state={reading("body_fat")} on_change={(body_fat) => change({ body_fat })} />
@@ -371,7 +369,7 @@ function Inputs({ report, measures, changes, set_changes, units }: { report: Cal
         </div>
       </div>
       <div className="stack tight">
-        <h3>Energy</h3>
+        <h3>{"Energy"}</h3>
         <div className="form-rows">
           <FormRow label="Activity" id="calculator-activity" hint={field_hint("Activity", state("activity", null))}>
             <Select bare id="calculator-activity" label="Activity" options={activity_options} value={measures.activity} on_change={(activity) => change({ activity })} />
@@ -381,7 +379,7 @@ function Inputs({ report, measures, changes, set_changes, units }: { report: Cal
           </FormRow>
         </div>
       </div>
-      <FormGroup summary={<h3>Skinfolds</h3>} open={any_fold}>
+      <FormGroup summary={<h3>{"Skinfolds"}</h3>} open={any_fold}>
         <SkinfoldDiagram folds={skinfolds.map((fold) => fold.key)} />
         <div className="form-rows">
           {skinfolds.map((fold) => (

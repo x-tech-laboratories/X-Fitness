@@ -12,13 +12,13 @@ import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
 import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions";
 import { entity_words } from "@x-tech-laboratories/x-app/web/react/entity_views";
 
-import type { PlacedCategory } from "../../shared/category_tree.ts";
-import { food_entity } from "../../shared/diet/entities.ts";
+import type { PlacedCategory } from "@x-tech-laboratories/x-app/categories";
+import { food_entity } from "../../records.ts";
 import { food_label, food_unit_problems, normalize_food, nutrients, serving_unit, type Food, type NutrientInfo, type Portion } from "../../shared/diet/model.ts";
 import type { LookupResult } from "../../shared/diet/lookup.ts";
 import type { DietData } from "../../shared/diet/store.ts";
 import { attempt_value, calls } from "../api.ts";
-import { CategoryPaths, category_paths_text, category_tree_paths } from "../categories.tsx";
+import { CategoryPaths, category_paths_text, category_tree_paths } from "@x-tech-laboratories/x-app/web/react/category_manager";
 import { format_amount, format_nutrient } from "./format.ts";
 import { NutrientTable, serving_label } from "./widgets.tsx";
 

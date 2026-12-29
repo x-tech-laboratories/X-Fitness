@@ -16,23 +16,14 @@ import { shown_units } from "../units.ts";
 const unit_follows = { "workouts.mass_unit": (settings: Record<string, unknown>) => ({ default: shown_units(settings).mass }) };
 
 export function general_settings({ settings, set_setting }: PageSettingsProps): SettingsSection[] {
-  const rows = (keys: string[]) => <SettingRows specs={common_shown} keys={keys} settings={settings} set_setting={set_setting} />;
   return [
     {
       id: "units",
       heading: "Units",
       hint: "Everything is kept in metric and shown in the units chosen here.",
       content: (
-        <>
-          <SettingRows specs={common_shown} keys={["mass_unit", "workouts.mass_unit", "length_unit", "distance_unit", "energy_unit", "week_start"]} settings={settings} set_setting={set_setting} derive={unit_follows} />
-        </>
+        <SettingRows specs={common_shown} keys={["mass_unit", "workouts.mass_unit", "length_unit", "distance_unit", "energy_unit", "week_start"]} settings={settings} set_setting={set_setting} derive={unit_follows} />
       ),
-    },
-    {
-      id: "history",
-      heading: "History",
-      hint: "Every change to a workout, program, exercise, food, recipe, diary entry or body reading is kept, to look back on or restore under History.",
-      content: rows(["history_days"]),
     },
   ];
 }

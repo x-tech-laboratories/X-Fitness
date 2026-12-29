@@ -27,7 +27,7 @@ function TileValue({ value, note }: { value: ReactNode; note?: ReactNode }) {
 function ReadingTile({ report, measure, units }: { report: CalculationsReport; measure: "weight" | "height" | "body_fat" | "waist"; units: ShownUnits }) {
   const source = report.sources[measure];
   const label = role_labels[measure];
-  if (!source) return <Tile label={label} value={<TileValue value="—" note={<>No metric has the {label} role; give one under <a href="#/body/metrics">Body → Metrics</a></>} />} />;
+  if (!source) return <Tile label={label} value={<TileValue value="—" note={<>{"No metric has the "}{label}{" role; give one under "}<a href="#/body/metrics">{"Body → Metrics"}</a></>} />} />;
   if (!source.reading) return <Tile label={label} value={<TileValue value="—" note={`No ${source.metric.name} reading yet`} />} />;
   return <Tile label={label} value={<TileValue value={format_value(source.metric, source.reading.value, units)} note={`on ${source.reading.date}`} />} />;
 }
@@ -67,11 +67,11 @@ const sex_words = { "": "", female: "Female", male: "Male" } as const;
 
 function YouTiles({ report }: { report: CalculationsReport }) {
   const { sex, age } = report.measures;
-  const set_there = <>Set under <a href="#/body/metrics">Body → Metrics</a></>;
+  const set_there = <>{"Set under "}<a href="#/body/metrics">{"Body → Metrics"}</a></>;
   return (
     <>
       <Tile label="Sex" value={<TileValue value={sex ? sex_words[sex] : "—"} note={sex ? undefined : set_there} />} />
-      <Tile label="Age" value={<TileValue value={age > 0 ? `${age} years` : "—"} note={age > 0 ? undefined : <>Needs a birth date; set it under <a href="#/body/metrics">Body → Metrics</a></>} />} />
+      <Tile label="Age" value={<TileValue value={age > 0 ? `${age} years` : "—"} note={age > 0 ? undefined : <>{"Needs a birth date; set it under "}<a href="#/body/metrics">{"Body → Metrics"}</a></>} />} />
     </>
   );
 }
@@ -80,11 +80,9 @@ function YouTiles({ report }: { report: CalculationsReport }) {
 
 export function NowSection({ report, units }: { report: CalculationsReport; units: ShownUnits }) {
   return (
-    <Section title="Where I am now" tools={<a href="#/body/metrics">Add a reading in Body → Metrics</a>}>
+    <Section title="Where I am now" tools={<a href="#/body/metrics">{"Add a reading in Body → Metrics"}</a>}>
       <Readings report={report} units={units} />
-      <p className="muted small">
-        Sex and birth date are changed under <a href="#/body/metrics">Body → Metrics</a>, with the metrics the readings come from.
-      </p>
+      <p className="muted small">{" Sex and birth date are changed under "}<a href="#/body/metrics">{"Body → Metrics"}</a>{", with the metrics the readings come from. "}</p>
     </Section>
   );
 }

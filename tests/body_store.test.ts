@@ -2,10 +2,9 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it, vi } from "vitest";
 
-import * as body_entities from "../src/shared/body/entities.ts";
 import { body_mass_index, moving_average, series_stats, shift_day } from "../src/shared/body/readings.ts";
 import { migrations } from "../src/shared/body/migrations/index.ts";
-import { bind_methods, open_store, setting_defaults } from "../src/shared/store.ts";
+import { bind_methods, open_store, schema_problems, setting_defaults } from "../src/shared/store.ts";
 
 function open_body() {
   const database = new DatabaseSync(":memory:");
@@ -16,7 +15,7 @@ function open_body() {
 describe("body metrics store", () => {
   it("keeps metrics and photos in the tables their entities define", () => {
     const { database } = open_body();
-    for (const entity of Object.values(body_entities)) expect(entity.schema_problems(database)).toEqual([]);
+    expect(schema_problems(database)).toEqual([]);
   });
 
   it("starts with the add-on's metrics, a Height metric and the caliper skinfolds under ids every device shares, and no height setting", () => {

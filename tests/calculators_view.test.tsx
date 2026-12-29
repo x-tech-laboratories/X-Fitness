@@ -132,7 +132,7 @@ describe("goals", () => {
     show("goals");
 
     const section = (await screen.findByRole("heading", { name: "Where I want to be" })).closest("section")!;
-    await waitFor(() => expect([...section.querySelectorAll(".card-head strong")].map((title) => title.textContent)).toEqual(["Weight", "Body fat", "Waist", "Hips"]));
+    await waitFor(() => expect([...section.querySelectorAll("strong")].map((title) => title.textContent)).toEqual(["Weight", "Body fat", "Waist", "Hips"]));
     expect(within(section).getByText("now 80 kg · 5 kg to lose · BMI 23.1")).toBeTruthy();
     expect(within(section).getByText("now 90 cm · 6 cm to go down · 0.47 of your height")).toBeTruthy();
     expect(within(section).getByText(/^now [\d.]+ ?% \(estimated\) · [\d.]+ ?% to go down$/)).toBeTruthy();

@@ -7,10 +7,11 @@ import { asc, drizzle_of, eq, inArray, max, ne, sql, type SQLiteTable, synced_ta
 import { settings_of } from "@x-tech-laboratories/x-app/settings";
 import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 import { define_feature } from "@x-tech-laboratories/x-app/app/define";
+import { is_file_name } from "@x-tech-laboratories/x-app/sync_files";
 
 import { new_id } from "../ids.ts";
-import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "../category_store.ts";
-import { is_in_category, known_category_ids, normalize_category_refs, placed_categories, type Category, type PlacedCategory } from "../category_tree.ts";
+import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "@x-tech-laboratories/x-app/category_store";
+import { has_category_id as is_in_category, known_category_ids, normalize_category_refs, placed_categories, type Category, type PlacedCategory } from "@x-tech-laboratories/x-app/categories";
 import { workouts_api } from "./api.ts";
 import { migrations } from "./migrations/index.ts";
 import {
@@ -35,7 +36,6 @@ import {
 } from "./model.ts";
 import { evaluate_progression, type Outcome } from "./progression.ts";
 import { category_sets, daily_activity, exercise_history, exercise_stats, exercise_trend, leaderboard, leaderboards, weekly_totals, type CategorySets, type DayActivity, type ExerciseStats, type HistoryRecord, type TrendPoint, type WeekTotals } from "./reports.ts";
-import { exercise_entity, program_entity, program_session_entity, workout_entity, workout_exercise_entity, workout_set_entity } from "./entities.ts";
 import { exercises, program_sessions, programs, session_exercises, workout_categories, workout_exercises, workout_sets, workout_tables, workouts } from "./schema.ts";
 import { workout_setting_defaults } from "./settings.ts";
 import { search_wger, wger_picture, type WgerResult } from "./wger.ts";
@@ -340,7 +340,8 @@ const picture_limit = 1_000_000;
 
 function normalize_picture(picture: string | undefined): string | undefined {
   if (picture === undefined || picture === "") return picture;
-  if (!/^data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(picture)) throw new Error("A picture must be a data URL of an image, such as data:image/webp;base64,….");
+  if (is_file_name(picture as unknown)) return picture;
+  if (!/^data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(picture)) throw new Error("A picture must be a synced file name or a data URL of an image, such as data:image/webp;base64,….");
   if (picture.length > picture_limit) throw new Error("The picture is too large; shrink it under 1 MB.");
   return picture;
 }
@@ -448,13 +449,6 @@ export const workouts_feature = define_feature({
   migrations: migrations.map((migration) => migration.statements),
   tables: synced_tables(workout_tables),
   methods: {
-    // Deleting an exercise; sessions and logged sets keep its id and show it as a deleted exercise.
-    ...exercise_entity.methods,
-    ...program_entity.methods,
-    ...program_session_entity.methods,
-    ...workout_entity.methods,
-    ...workout_exercise_entity.methods,
-    ...workout_set_entity.methods,
     // ── Library ──
 
     get_workout_library: (database: SqlDatabase): WorkoutLibrary => {
@@ -766,14 +760,6 @@ export const workouts_feature = define_feature({
 
     // Liftosaur's JSON backup or history CSV, every weight converted from its own unit.
   },
-  api: {
-    ...exercise_entity.api,
-    ...program_entity.api,
-    ...program_session_entity.api,
-    ...workout_entity.api,
-    ...workout_exercise_entity.api,
-    ...workout_set_entity.api,
-    ...workouts_api,
-  },
+  api: workouts_api,
   settings: settings_of(workout_setting_defaults),
 });

@@ -1,3 +1,4 @@
+# ── X-App's file, written by npx x-app files ──
 name: Dependabot auto-merge
 
 on: pull_request
@@ -6,17 +7,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
-  pull-requests: write
-
 jobs:
   auto-merge:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: x-tech-laboratories/X-App/.github/actions/app-dependabot-auto-merge@main
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          app-id: ${{ vars.X_APPS_BOT_ID }}
-          app-key: ${{ secrets.X_APPS_BOT_KEY }}

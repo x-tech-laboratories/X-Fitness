@@ -4,8 +4,6 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { item_history_feature, type ItemKind, type Snapshot } from "@x-tech-laboratories/x-app/app/item_history";
-import { read_setting, write_setting } from "@x-tech-laboratories/x-app/settings";
-import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import { body_goal_keys } from "../body/readings.ts";
 
@@ -158,22 +156,9 @@ export const item_kinds: ItemKind[] = [
 // How many days of changes History keeps until the user chooses.
 export const default_history_days = 180;
 
-// The days an older version kept under history.keep_days move to the base's history_days once.
-export function move_keep_days(database: SqlDatabase): void {
-  const old = read_setting(database, "history.keep_days");
-  if (old === undefined) return;
-  if (read_setting(database, "history_days") === undefined) write_setting(database, "history_days", old);
-  database.prepare("DELETE FROM settings WHERE key = 'history.keep_days'").run();
-}
-
-const base_history = item_history_feature(item_kinds, {
+export const history_feature = item_history_feature(item_kinds, {
   item_id_description: "The item's id; for a body day, its date, and for a body goal, its key such as weight.",
 });
 
 // Each item kind's history, keyed by kind name, for cross-app item change feeds.
-export const history_by_kind = new Map(item_kinds.map((item, index) => [item.kind, base_history.histories[index]!]));
-
-export const history_feature = {
-  ...base_history,
-  on_open: move_keep_days,
-};
+export const history_by_kind = new Map(item_kinds.map((item, index) => [item.kind, history_feature.histories[index]!]));

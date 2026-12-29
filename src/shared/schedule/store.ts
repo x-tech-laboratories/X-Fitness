@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { parse_local } from "@x-tech-laboratories/x-app/dates";
+import { format_local, parse_local } from "@x-tech-laboratories/x-app/dates";
 import { asc, desc, drizzle_of, eq, inArray } from "@x-tech-laboratories/x-app/drizzle";
 import { read_stored_settings, settings_of } from "@x-tech-laboratories/x-app/settings";
 import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
@@ -67,6 +67,15 @@ export const schedule_feature = define_feature({
       const eaten = new Set(diet_feature.methods.get_diary_day(database, now.slice(0, 10)).entries.map((entry) => entry.meal));
       const training = training_action(database, read_schedule(settings), moment);
       return sort_actions([...meal_actions(meals, eaten, moment), ...(training ? [training] : [])]);
+    },
+    get_overdue_count: (database: SqlDatabase): number => {
+      const now = format_local(new Date(), true);
+      const moment = parse_local(now);
+      const settings = read_stored_settings(database);
+      const meals = normalize_meals(settings["diet.meals"] ?? diet_setting_defaults["diet.meals"]);
+      const eaten = new Set(diet_feature.methods.get_diary_day(database, now.slice(0, 10)).entries.map((entry) => entry.meal));
+      const training = training_action(database, read_schedule(settings), moment);
+      return sort_actions([...meal_actions(meals, eaten, moment), ...(training ? [training] : [])]).filter((action) => action.overdue).length;
     },
   },
   api: schedule_api,

@@ -9,11 +9,11 @@ import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/reac
 import { AddNameForm, use_rename } from "@x-tech-laboratories/x-app/web/react/forms";
 import { row_actions_column } from "@x-tech-laboratories/x-app/web/react/row_actions";
 
-import type { PlacedCategory } from "../../shared/category_tree.ts";
+import type { PlacedCategory } from "@x-tech-laboratories/x-app/categories";
 import { category_usage, unit_usage } from "../../shared/diet/model.ts";
 import type { DietData } from "../../shared/diet/store.ts";
 import { attempt_value, calls, succeeds } from "../api.ts";
-import { CategoryManager, count_column } from "../categories.tsx";
+import { CategoryManager, count_column } from "@x-tech-laboratories/x-app/web/react/category_manager";
 
 // ── Categories ───────────────────────────────────────────────────────────────
 
@@ -42,9 +42,7 @@ export function CategoriesTab({ data }: { data: DietData }) {
       }}
     >
       <p className="muted small">
-        Fold a category open or shut by its arrow, and use Add inside to put a new one under it. Drag a row above or below another to reorder them, or onto
-        the middle of one to put it inside. A category renamed or moved next to one with the same name merges into it. Deleting
-        removes the category and everything inside it from every food and recipe; the foods and recipes themselves are kept.
+        {"Fold a category open or shut by its arrow, and use Add inside to put a new one under it. Drag a row above or below another to reorder them, or onto the middle of one to put it inside. A category renamed or moved next to one with the same name merges into it. Deleting removes the category and everything inside it from every food and recipe; the foods and recipes themselves are kept."}
       </p>
     </CategoryManager>
   );
@@ -69,14 +67,14 @@ export function UnitsTab({ data }: { data: DietData }) {
         name: ({ name: unit }) => unit,
         buttons: ({ name: unit }) => (
           <button type="button" aria-label={`Rename ${unit}`} onClick={() => rename.start(unit)}>
-            Rename
+            {"Rename"}
           </button>
         ),
         remove: ({ name: unit }) => void succeeds(() => calls().delete_unit(unit)),
         width: 170,
       }),
     ];
-  }, [data, rename.renaming]);
+  }, [data, rename]);
   const unit_rows = useMemo((): UnitRow[] => data.units.map((name) => ({ name })), [data.units]);
 
   return (
@@ -84,8 +82,7 @@ export function UnitsTab({ data }: { data: DietData }) {
       <AddNameForm label="New unit" button="Add unit" class_name="toolbar diet-log" on_add={(name) => succeeds(() => calls().add_unit(name))} />
       {data.units.length === 0 ? <Empty title="No units yet." /> : <DataTable caption="Units" columns={columns} rows={unit_rows} row_key={(unit) => unit.name} />}
       <p className="muted small">
-        Renaming updates every food, recipe and grocery line using the unit. Renaming onto an existing unit merges the two. A unit still in use cannot be deleted:
-        rename it onto another unit first, which moves everything over.
+        {"Renaming updates every food, recipe and grocery line using the unit. Renaming onto an existing unit merges the two. A unit still in use cannot be deleted: rename it onto another unit first, which moves everything over."}
       </p>
     </div>
   );

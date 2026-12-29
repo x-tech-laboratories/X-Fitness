@@ -59,12 +59,15 @@ function use_fit(measures: BodyMeasures | null): BodyFit | null {
     return () => started.terminate();
   }, []);
 
-  const key = JSON.stringify(measures);
+  const key = JSON.stringify(measures ?? null);
   useEffect(() => {
-    if (!measures || !worker.current) return set_fit(null);
+    const parsed = JSON.parse(key) as BodyMeasures | null;
+    if (!parsed || !worker.current) {
+      queueMicrotask(() => set_fit(null));
+      return;
+    }
     latest.current += 1;
-    worker.current.postMessage({ id: latest.current, measures } satisfies FitRequest);
-    // The key stands for the measures, which come as a new object on every load.
+    worker.current.postMessage({ id: latest.current, measures: parsed } satisfies FitRequest);
   }, [key]);
 
   return fit;
@@ -138,9 +141,9 @@ function use_looks(saved: unknown): [Looks, (name: LayerName, look: Look) => voi
   const saved_key = JSON.stringify(saved ?? null);
   useEffect(() => {
     if (pending.current) return;
-    latest.current = looks_of(saved);
-    set_looks(latest.current);
-    // The key stands for the setting, which comes as a new object on every load.
+    const next = looks_of(JSON.parse(saved_key));
+    latest.current = next;
+    queueMicrotask(() => set_looks(next));
   }, [saved_key]);
 
   // Leaving the tab saves a change still waiting.
@@ -197,7 +200,7 @@ function LayerControls({ name, look, on_change }: { name: string; look: Look; on
       <span>{name}</span>
       <ColorPicker label={`${name} colour`} value={look.color} swatches={swatches} allow_none={false} on_change={(color) => color && on_change({ ...look, color })} />
       <label className="body-layer-opacity">
-        <span>Opacity</span>
+        <span>{"Opacity"}</span>
         <input type="range" aria-label={`${name} opacity`} min={10} max={100} step={5} value={Math.round(look.opacity * 100)} onChange={(event) => on_change({ ...look, opacity: Number(event.currentTarget.value) / 100 })} />
       </label>
     </div>
@@ -220,15 +223,18 @@ function ShapeView({ shape, units, saved_looks, playing, on_date, on_play }: Sha
   const [shaded, set_shaded] = useState(false);
   const [looks, set_look] = use_looks(saved_looks);
   const model = use_model();
-  const link = useMemo(create_view_link, []);
+  const link = useMemo(() => create_view_link(), []);
   const days = days_of(shape);
   const then_day = then_date ?? month_before(days, shape.date);
   const then_shape = use_data((api) => (compared === "day" ? api.get_body_shape(then_day) : Promise.resolve(null)), [compared, then_day]);
   // The compared day stays drawn while the next one loads.
-  const then_last = useRef<BodyShape | null>(null);
-  if (then_shape.data) then_last.current = then_shape.data;
+  const [kept_then, set_kept_then] = useState<BodyShape | null>(null);
+  useEffect(() => {
+    if (then_shape.data) queueMicrotask(() => set_kept_then(then_shape.data));
+  }, [then_shape.data]);
+  const then_current = then_shape.data ?? kept_then;
   // A reading only one of the two days has is taken as the same on the other.
-  const then_measures = then_last.current?.measures ?? null;
+  const then_measures = then_current?.measures ?? null;
   const [now_measures, day_measures] = compared === "day" && then_measures ? shared_measures(shape.measures, then_measures) : [shape.measures, then_measures];
   const now = use_fit(now_measures);
   // The goal body keeps today's build wherever a girth has no goal.
@@ -273,7 +279,7 @@ function ShapeView({ shape, units, saved_looks, playing, on_date, on_play }: Sha
         {(shown === "side" || shown === "now") && (
           <label className="body-shape-shade">
             <Switch label="Shade the change" checked={shaded} on_change={set_shaded} />
-            <span>Shade the change</span>
+            <span>{"Shade the change"}</span>
           </label>
         )}
       </Toolbar>
@@ -294,7 +300,7 @@ function ShapeView({ shape, units, saved_looks, playing, on_date, on_play }: Sha
       {missing.length > 0 && (
         <p className="muted">
           {`For a body true to yours, ${missing.join(" and ")} on `}
-          <a href="#/body/metrics">Body → Metrics</a>.
+          <a href="#/body/metrics">{"Body → Metrics"}</a>.
         </p>
       )}
       {model ? (
@@ -302,7 +308,7 @@ function ShapeView({ shape, units, saved_looks, playing, on_date, on_play }: Sha
           {shown === "side" && (
             <>
               <div>
-                <p className="muted small">Now</p>
+                <p className="muted small">{"Now"}</p>
                 <BodyViewer key="side-now" model={model} shapes={now_shapes} looks={now_looks} change_from={change_from} link={link} label={now_label} />
               </div>
               <div>
@@ -316,7 +322,7 @@ function ShapeView({ shape, units, saved_looks, playing, on_date, on_play }: Sha
           {shown === "overlay" && <BodyViewer key="overlay" model={model} shapes={both_shapes} looks={overlay_looks} label={overlay_label} />}
         </div>
       ) : (
-        <p className="muted">Loading the body…</p>
+        <p className="muted">{"Loading the body…"}</p>
       )}
       {now && now.lines.length > 0 ? (
         <DataTable caption="Readings the body is shaped to" columns={columns} rows={now.lines.map((line) => ({ ...line, other: other_of(line, other), units }))} row_key={(row) => row.name} />
@@ -332,17 +338,23 @@ export function ShapeTab({ units, settings }: { units: ShownUnits; settings: Rec
   const [playing, set_playing] = useState(false);
   const shape = use_data((api) => api.get_body_shape(date), [date]);
   // The last day loaded stays drawn while the next one loads, so the view keeps its place.
-  const last = useRef<BodyShape | null>(null);
-  if (shape.data) last.current = shape.data;
+  const [kept, set_kept] = useState<BodyShape | null>(null);
+  useEffect(() => {
+    if (shape.data) queueMicrotask(() => set_kept(shape.data));
+  }, [shape.data]);
+  const current = shape.data ?? kept;
 
   // While playing, each day moves on to the next a moment after it loads, stopping on the last.
   useEffect(() => {
     if (!playing || !shape.data || shape.data.date !== date) return;
     const next = days_of(shape.data).find((day) => day > date);
-    if (!next) return set_playing(false);
+    if (!next) {
+      queueMicrotask(() => set_playing(false));
+      return;
+    }
     const timer = setTimeout(() => set_date(next), play_step);
     return () => clearTimeout(timer);
-  }, [playing, shape.data, date]);
+  }, [playing, shape.data, date, set_date]);
 
   // Playing from the last day starts again from the first.
   function toggle_play(days: string[]): void {
@@ -364,5 +376,5 @@ export function ShapeTab({ units, settings }: { units: ShownUnits; settings: Rec
       on_play={() => toggle_play(days_of(loaded))}
     />
   );
-  return last.current && shape.status !== "failed" ? view(last.current) : <Loaded resource={shape}>{view}</Loaded>;
+  return current && shape.status !== "failed" ? view(current) : <Loaded resource={shape}>{view}</Loaded>;
 }

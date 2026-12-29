@@ -126,4 +126,4 @@ for (const [name, target] of targets) write_target(writer, name, target);
 
 const output = new URL("../src/web/body/body_model.bin", import.meta.url);
 writeFileSync(output, writer.result());
-console.log(`${vertex_count} vertices, ${mesh.faces.length / 4} faces, ${targets.length} targets, ${writer.length} bytes`);
+process.stdout.write(`${vertex_count} vertices, ${mesh.faces.length / 4} faces, ${targets.length} targets, ${writer.length} bytes\n`);

@@ -35,9 +35,8 @@ export function WorkoutEnergy({ units }: { units: ShownUnits }) {
   const energy = use_data((api) => api.list_workout_energy(shift_day(day, -(days_shown - 1)), day), [day]);
   return (
     <Section title="Workout energy">
-      <p className="muted">
-        Each exercise's MET times your weight and its time; a set of reps counts two minutes, a workout with a start and finish takes its own length, and runs go by their pace. The METs are under{" "}
-        <a href="#/settings">Settings → Workouts</a>.
+      <p className="muted">{" Each exercise's MET times your weight and its time; a set of reps counts two minutes, a workout with a start and finish takes its own length, and runs go by their pace. The METs are under"}{" "}
+        <a href="#/settings">{"Settings → Workouts"}</a>.
       </p>
       <Loaded resource={energy}>
         {(rows) =>

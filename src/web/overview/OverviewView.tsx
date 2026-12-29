@@ -34,7 +34,7 @@ const balance_days = 30;
 
 function DietToday({ day, settings, energy }: { day: DiaryDay; settings: Record<string, unknown>; energy: EnergyUnit }) {
   return (
-    <Section title="Eaten today" tools={<><a href="#/diet/diary">Diary</a> <a href="#/diet/reports">Reports</a></>}>
+    <Section title="Eaten today" tools={<><a href="#/diet/diary">{"Diary"}</a> <a href="#/diet/reports">{"Reports"}</a></>}>
       {day.entries.length === 0 ? (
         <Empty title="Nothing logged today." />
       ) : (
@@ -51,7 +51,7 @@ function DietToday({ day, settings, energy }: { day: DiaryDay; settings: Record<
 
 function Training({ report, weekly_target, units }: { report: WorkoutReport; weekly_target: number; units: ShownUnits }) {
   return (
-    <Section title="Training" tools={<a href="#/workouts/reports">Reports</a>}>
+    <Section title="Training" tools={<a href="#/workouts/reports">{"Reports"}</a>}>
       <WeeklyWorkoutsChart
         weeks={report.weeks}
         days={report.days.slice(-days_shown)}
@@ -122,7 +122,7 @@ function EnergyAndWeightCharts({ eaten, workouts, burned, metrics, history, from
   const weight = metrics.find((metric) => metric.kind === "weight");
   const weighed = weight ? readings_of(weight, history).filter(([date]) => date >= from) : [];
   return (
-    <Section title={`Energy and weight, last ${balance_days} days`} tools={<><a href="#/diet/reports">Diet</a> <a href="#/body/reports">Body</a></>}>
+    <Section title={`Energy and weight, last ${balance_days} days`} tools={<><a href="#/diet/reports">{"Diet"}</a> <a href="#/body/reports">{"Body"}</a></>}>
       <Stack>
         <LineChart
           title={`Energy per day (${energy})`}
@@ -155,7 +155,7 @@ function EnergyAndWeightCharts({ eaten, workouts, burned, metrics, history, from
 function Body({ metrics, history, units }: { metrics: MetricSummary[]; history: HistoryDay[]; units: ShownUnits }) {
   const shown = metrics.filter((metric) => history.some((day) => day.values[metric.id] !== undefined));
   return (
-    <Section title="Body" tools={<a href="#/body/metrics">Metrics</a>}>
+    <Section title="Body" tools={<a href="#/body/metrics">{"Metrics"}</a>}>
       {shown.length === 0 ? (
         <Empty title={`No readings in the last ${body_days} days.`} />
       ) : (
@@ -174,7 +174,7 @@ function Workouts({ report, weekly_target }: { report: WorkoutReport; weekly_tar
   const this_week = report.weeks.at(-1)?.workouts ?? 0;
   const last_workout = report.days.findLast((item) => item.workouts > 0);
   return (
-    <Section title="Workouts" tools={<a href="#/workouts/log">Log</a>}>
+    <Section title="Workouts" tools={<a href="#/workouts/log">{"Log"}</a>}>
       <Tiles>
         {weekly_target > 0 ? (
           <DonutTile

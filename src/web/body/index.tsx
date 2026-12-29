@@ -47,7 +47,7 @@ export function BodyView({ parts }: { parts: string[] }) {
             const units = shown_units(values);
             if (tab === "metrics") return <><YouCard settings={values} /><MetricsTab units={units} /></>;
             if (tab === "photos") return <PhotosTab open_id={parts[1]} />;
-            if (tab === "shape") return <Suspense fallback={<p className="muted">Loading…</p>}><ShapeTab units={units} settings={values} /></Suspense>;
+            if (tab === "shape") return <Suspense fallback={<p className="muted">{"Loading…"}</p>}><ShapeTab units={units} settings={values} /></Suspense>;
             return <ReportsTab units={units} />;
           }}
         </Loaded>
