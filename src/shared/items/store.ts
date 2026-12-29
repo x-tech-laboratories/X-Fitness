@@ -9,6 +9,7 @@ import type { Snapshot } from "@x-tech-laboratories/x-app/app/item_history";
 import { drizzle_of } from "@x-tech-laboratories/x-app/drizzle";
 import { history_item_changes, item_calls, type ItemFields, type ItemKind, type ItemTextFields } from "@x-tech-laboratories/x-app/items";
 import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
+import { plain_text } from "@x-tech-laboratories/x-app/web/markdown_text";
 
 import { body_metrics } from "../body/schema.ts";
 import { diet_foods, diet_recipes } from "../diet/schema.ts";
@@ -30,17 +31,6 @@ const exposed_kinds: readonly ItemKind[] = [
 const epoch_iso = "1970-01-01T00:00:00.000Z";
 
 // ── Formatting ───────────────────────────────────────────────────────────────
-
-// Strips Markdown syntax so a snippet reads as plain single-line text.
-function plain_text(markdown: string): string {
-  return markdown
-    .replace(/^ {0,3}(```|~~~).*$/gm, "")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^ {0,3}(#{1,6}\s+|>\s?|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/gm, "")
-    .replace(/(\*\*|__|~~|`)/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 // Keeps only non-empty detail entries.
 function compact_detail(entries: Record<string, string | null | undefined>): Record<string, string> {

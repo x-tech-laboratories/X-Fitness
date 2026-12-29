@@ -10,7 +10,7 @@ import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql
 import { define_feature } from "@x-tech-laboratories/x-app/app/define";
 
 import { new_id } from "../ids.ts";
-import { add_category, delete_category, move_category, read_categories, rename_category, save_category_refs, type Retag } from "@x-tech-laboratories/x-app/category_store";
+import { category_feature_methods, read_categories, save_category_refs, type Retag } from "@x-tech-laboratories/x-app/category_store";
 import { known_category_ids, placed_categories, type PlacedCategory } from "@x-tech-laboratories/x-app/categories";
 import { diet_api } from "./api.ts";
 import { label_preset_of, preset_target, shown_nutrients, target_of, target_preset_of, target_source, type TargetSource } from "./labels.ts";
@@ -311,13 +311,15 @@ function get_diet(database: SqlDatabase): DietData {
 
 // ── Store ────────────────────────────────────────────────────────────────────
 
+const diet_category_ops = category_feature_methods("category", diet_categories, map_item_categories, { noun: "diet category", items_noun: "every food and recipe" });
+
 export const diet_feature = define_feature({
   id: "diet",
   migrations: migrations.map((migration) => migration.statements),
   tables: synced_tables(diet_tables),
   // The USDA key is another service's: read hidden, kept when the hidden value comes back, and left out of an export.
   settings: { ...settings_of(diet_setting_defaults), "diet.usda_api_key": { default: "", secret: true } },
-  api: diet_api,
+  api: { ...diet_api, ...diet_category_ops.api },
   methods: {
     get_diet,
 
@@ -436,18 +438,7 @@ export const diet_feature = define_feature({
 
     // ── Categories ──
 
-    add_category: (database: SqlDatabase, name: string, parent_id: string | null = null): string => {
-      return add_category(database, diet_categories, name, parent_id);
-    },
-    rename_category: (database: SqlDatabase, id: string, name: string): void => {
-      in_transaction(database, () => rename_category(database, diet_categories, id, name, map_item_categories(database)));
-    },
-    move_category: (database: SqlDatabase, id: string, parent_id: string | null, position: number | null = null): void => {
-      in_transaction(database, () => move_category(database, diet_categories, id, parent_id, position, map_item_categories(database)));
-    },
-    delete_category: (database: SqlDatabase, id: string): void => {
-      in_transaction(database, () => delete_category(database, diet_categories, id, map_item_categories(database)));
-    },
+    ...diet_category_ops.methods,
 
     // ── Units ──
 

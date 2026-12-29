@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState } from "react";
 import { today } from "@x-tech-laboratories/x-app/dates";
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
-import { shrink_picture } from "@x-tech-laboratories/x-app/web/pictures";
 import { Segmented, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
 import { Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
@@ -21,27 +20,16 @@ import { confirm_delete } from "@x-tech-laboratories/x-app/web/react/row_actions
 
 import { photo_poses, pose_label, type PhotoPose, type PhotoSummary } from "../../shared/body/photos.ts";
 import { calls, succeeds, use_data } from "../api.ts";
-import { store_picture, use_picture_src } from "@x-tech-laboratories/x-app/app/web/pictures";
+import { SyncedImage, store_picture_pair, use_picture_src } from "@x-tech-laboratories/x-app/app/web/pictures";
 
 // ── Pictures ─────────────────────────────────────────────────────────────────
-
-// A photo kept sharp enough to see detail on a large screen, and its small copy for the gallery.
-const full_side = 2000;
-const thumbnail_side = 400;
 
 interface Taken {
   picture: string;
   thumbnail: string;
 }
 
-async function take_picture(file: File): Promise<Taken> {
-  const [raw_picture, raw_thumbnail] = await Promise.all([
-    shrink_picture(file, { largest_side: full_side, quality: 0.85 }),
-    shrink_picture(file, { largest_side: thumbnail_side, quality: 0.8 }),
-  ]);
-  const [picture, thumbnail] = await Promise.all([store_picture(raw_picture), store_picture(raw_thumbnail)]);
-  return { picture, thumbnail };
-}
+const take_picture = (file: File): Promise<Taken> => store_picture_pair(file);
 
 const photo_link = (id: string) => `#/body/photos/${encodeURIComponent(id)}`;
 
@@ -70,11 +58,6 @@ interface PhotoDialogProps {
   on_close: () => void;
 }
 
-function PhotoPreview({ value, alt }: { value: string | undefined; alt: string }) {
-  const src = use_picture_src(value);
-  return src ? <img className="body-photo-whole" src={src} alt={alt} /> : <p className="muted">{"Loading…"}</p>;
-}
-
 function photo_spec(picture: string | undefined): FormSpec<Draft> {
   return {
     sections: [
@@ -83,7 +66,7 @@ function photo_spec(picture: string | undefined): FormSpec<Draft> {
         fields: [
           {
             kind: "custom",
-            draw: (draft) => <PhotoPreview value={picture} alt={photo_name(draft)} />,
+            draw: (draft) => <SyncedImage className="body-photo-whole" value={picture} alt={photo_name(draft)} />,
           },
           { kind: "date", key: "date", label: "Day" },
           { kind: "choice", key: "pose", label: "Pose", options: photo_poses.map((pose): [PhotoPose, string] => [pose.key, pose.label]) },

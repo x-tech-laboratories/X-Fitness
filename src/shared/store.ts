@@ -6,23 +6,19 @@
 import { define_app as define_manifest } from "@x-tech-laboratories/x-app";
 import type { SettingsMethods } from "@x-tech-laboratories/x-app/settings";
 import { build_app } from "@x-tech-laboratories/x-app/app/manifest_app";
-import { drizzle_of } from "@x-tech-laboratories/x-app/drizzle";
 import { in_transaction, type SqlDatabase } from "@x-tech-laboratories/x-app/sql";
-import { is_file_name } from "@x-tech-laboratories/x-app/sync_files";
 
 import manifest_pkg from "../../package.json" with { type: "json" };
 import { records } from "../records.ts";
-import { body_photos } from "./body/schema.ts";
 import { body_feature } from "./body/store.ts";
 import { calculators_feature } from "./calculators/store.ts";
 import { diet_feature } from "./diet/store.ts";
-import { default_history_days, history_by_kind, history_feature } from "./history/store.ts";
+import { default_history_days, history_feature } from "./history/store.ts";
 import { items_feature } from "./items/store.ts";
 import { link_scheme } from "./schedule/reminders.ts";
 import { schedule_feature } from "./schedule/store.ts";
 import { common_settings, is_known_setting, settings_descriptions } from "./settings.ts";
 import { liftosaur_plugin } from "./workouts/liftosaur_plugin.ts";
-import { exercises } from "./workouts/schema.ts";
 import { workouts_feature } from "./workouts/store.ts";
 import { hevy_plugin, strong_plugin } from "./workouts/strong_hevy_plugins.ts";
 
@@ -47,39 +43,12 @@ export function adopt_old_versions(database: SqlDatabase): void {
   });
 }
 
-// Every synced file hash referenced by progress photos, exercise pictures, or their restorable history snapshots.
-export function referenced_files(database: SqlDatabase): string[] {
-  const db = drizzle_of(database);
-  const refs = new Set<string>();
-  const add = (value: unknown) => {
-    if (typeof value === "string" && is_file_name(value)) refs.add(value);
-  };
-  for (const row of db.select({ picture: body_photos.picture, thumbnail: body_photos.thumbnail }).from(body_photos).all()) {
-    add(row.picture);
-    add(row.thumbnail);
-  }
-  for (const row of db.select({ picture: exercises.picture }).from(exercises).all()) add(row.picture);
-  for (const [kind, table] of [
-    ["body_photo", "body_photos"],
-    ["exercise", "exercises"],
-  ] as const) {
-    const history = history_by_kind.get(kind);
-    if (!history) continue;
-    for (const version of history.read_recent(database, 500)) {
-      for (const row of version.snapshot[table] ?? []) {
-        add(row.picture);
-        add(row.thumbnail);
-      }
-    }
-  }
-  return [...refs];
-}
-
 // ── App ──────────────────────────────────────────────────────────────────────
 
 const app_features = [workouts_feature, diet_feature, body_feature, calculators_feature, schedule_feature, history_feature, items_feature] as const;
 
-const store_manifest = define_manifest({
+// Shared manifest metadata, records, settings and features used by both src/app.tsx and the headless test store.
+export const shared_manifest = {
   id: "x-fitness",
   name: "X-Fitness",
   description: "Workouts, diet and body measurements, synced through your own server",
@@ -101,7 +70,7 @@ const store_manifest = define_manifest({
   require_peer_schema: true,
   remote_access: true,
   icon_count: "get_overdue_count",
-  synced_files: { folder: "photos", referenced: referenced_files },
+  synced_files: { folder: "photos" },
   settings: common_settings,
   settings_descriptions,
   setting_key_example: "mass_unit",
@@ -110,10 +79,15 @@ const store_manifest = define_manifest({
   transfer_plugins: [liftosaur_plugin, strong_plugin, hevy_plugin],
   records,
   features: app_features,
-  pages: {},
-});
+} as const;
+
+const store_manifest = define_manifest({ ...shared_manifest, pages: {} });
 
 export const app = build_app(store_manifest, { version: manifest_pkg.version, migrations: [] });
+
+// Every synced file hash referenced by progress photos, exercise pictures, or their restorable history snapshots.
+export const referenced_files = (database: SqlDatabase): string[] =>
+  app.synced_files.referenced(database).filter((entry): entry is string => typeof entry === "string");
 
 // ── Store ────────────────────────────────────────────────────────────────────
 
