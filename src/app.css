@@ -18,6 +18,7 @@
     top: 0;
     max-height: 100vh;
     overflow-y: auto;
+    --sticky-top: 0px;
   }
 }
 
@@ -29,6 +30,11 @@
 /* A tile's note goes under its figure. */
 .goals-tile-note {
   display: block;
+}
+
+/* Keeps a select inside a grouped toolbar row sized to its label rather than collapsing. */
+.toolbar .inline-row select {
+  width: auto;
 }
 
 /* A form's fields next to what they come to, side by side when there is room. */

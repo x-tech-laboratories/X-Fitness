@@ -245,7 +245,7 @@ function BodyFatCard({ report, measures, results }: { report: CalculationsReport
   });
   return (
     <Card title="Body fat" subtitle="By each method; the first that gives one is used for lean mass">
-      <DataTable caption="Body fat by method" columns={body_fat_columns} rows={rows} row_key={(row) => row.key} />
+      <DataTable caption="Body fat by method" columns={body_fat_columns} rows={rows} row_key={(row) => row.key} column_hiding={false} />
     </Card>
   );
 }

@@ -26,19 +26,29 @@ import { FoodUnitSelect } from "./widgets.tsx";
 
 // ── Totals ───────────────────────────────────────────────────────────────────
 
-// The nutrients Settings shows, a heading over each group after the first.
+// The nutrients Settings shows: primary macros first, with the remaining groups tucked in a disclosure so meals stay above the fold.
 export function NutrientTotals({ totals, settings, energy }: { totals: Nutrients; settings: Record<string, unknown>; energy: EnergyUnit }) {
   const shown = shown_nutrients(settings);
   const groups = nutrient_groups.map((group) => ({ ...group, infos: shown.filter((info) => info.group === group.id) })).filter((group) => group.infos.length > 0);
   if (groups.length === 0) return <Empty title="No nutrients are shown." hint="Switch some on in Settings." />;
+  const [primary, ...extra] = groups;
+  const extra_count = extra.reduce((sum, group) => sum + group.infos.length, 0);
   return (
     <div className="stack">
-      {groups.map((group, index) => (
-        <div key={group.id} className="stack tight">
-          {index > 0 && <h3>{group.label}</h3>}
-          <Meters rows={target_meters(totals, settings, energy, group.infos)} message="Nothing tracked." />
-        </div>
-      ))}
+      <Meters rows={target_meters(totals, settings, energy, primary!.infos)} message="Nothing tracked." />
+      {extra.length > 0 && (
+        <details className="form-group">
+          <summary>{`More nutrients (${extra_count})`}</summary>
+          <div className="stack">
+            {extra.map((group) => (
+              <div key={group.id} className="stack tight">
+                <h3>{group.label}</h3>
+                <Meters rows={target_meters(totals, settings, energy, group.infos)} message="Nothing tracked." />
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
@@ -195,16 +205,6 @@ export function DiaryTab({ data, settings, energy }: { data: DietData; settings:
               {burned > 0 && <p className="muted">{`The calorie target includes ${format_measure(burned, energy, 0)} burned in workouts.`}</p>}
               <NutrientTotals totals={loaded.totals} settings={day_settings} energy={energy} />
             </Section>
-            {loaded.entries.length > 0 && (
-              <Section title="Meals">
-                <MealSplit
-                  rows={loaded.meals.map((meal) => ({ id: meal.id, name: meal.name, share: meal.share, calories: meal.totals.calories, protein: meal.totals.protein, carbs: meal.totals.carbs, fat: meal.totals.fat }))}
-                  target={target_of(day_settings, "calories")}
-                  energy={energy}
-                  title="Energy from each meal"
-                />
-              </Section>
-            )}
             <Section title="Eaten">
               <div className="stack tight">
                 {loaded.entries.length === 0 ? (
@@ -223,6 +223,16 @@ export function DiaryTab({ data, settings, energy }: { data: DietData; settings:
                 <LogForm date={date} data={data} meals={meals} />
               </div>
             </Section>
+            {loaded.entries.length > 0 && (
+              <Section title="Meals">
+                <MealSplit
+                  rows={loaded.meals.map((meal) => ({ id: meal.id, name: meal.name, share: meal.share, calories: meal.totals.calories, protein: meal.totals.protein, carbs: meal.totals.carbs, fat: meal.totals.fat }))}
+                  target={target_of(day_settings, "calories")}
+                  energy={energy}
+                  title="Energy from each meal"
+                />
+              </Section>
+            )}
           </>
         )}
       </Loaded>

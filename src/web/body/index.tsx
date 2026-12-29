@@ -40,12 +40,12 @@ export function BodyView({ parts }: { parts: string[] }) {
 
   return (
     <>
-      <PageHeading title={page.label} />
+      <PageHeading title={tab === "reports" ? "Body Reports" : page.label} />
       <div className="stack">
         <Loaded resource={settings}>
           {(values) => {
             const units = shown_units(values);
-            if (tab === "metrics") return <><YouCard settings={values} /><MetricsTab units={units} /></>;
+            if (tab === "metrics") return <><MetricsTab units={units} /><YouCard settings={values} /></>;
             if (tab === "photos") return <PhotosTab open_id={parts[1]} />;
             if (tab === "shape") return <Suspense fallback={<p className="muted">{"Loading…"}</p>}><ShapeTab units={units} settings={values} /></Suspense>;
             return <ReportsTab units={units} />;

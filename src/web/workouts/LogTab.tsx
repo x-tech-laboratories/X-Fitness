@@ -114,10 +114,10 @@ function WorkoutEntryBlock({ entry, exercise, units, rest, on_rest }: EntryProps
       </ol>
       <p className="inline-row">
         <button type="button" onClick={() => void succeeds(() => calls().add_workout_set(entry.id))} aria-label={`Add set to ${name}`}>
-          {"Add Set"}
+          {"Add set"}
         </button>
         <button type="button" onClick={() => void succeeds(() => calls().add_workout_set(entry.id, true))} aria-label={`Add warm-up set to ${name}`}>
-          {"Add Warm-up"}
+          {"Add warm-up"}
         </button>
       </p>
     </section>
@@ -260,15 +260,15 @@ export function LogTab({ library, units, default_rest, rest_sound, initial_day }
     <>
       <Toolbar>
         <DayStepper day={day} on_change={set_day} />
-        <span className="inline-row">
+        <div className="inline-row" style={{ flexWrap: "nowrap", flexShrink: 0 }}>
           <Select label="Session" bare options={[["", session_groups.some((group) => group.options.length) ? "Start from a session…" : "No sessions yet"]]} groups={session_groups} value={session_id} on_change={set_session_id} />
           <button type="button" className="accent solid" disabled={!session_id} onClick={() => void start(session_id)}>
             {"Start"}
           </button>
           <button type="button" onClick={() => void start(null)}>
-            {"Empty Workout"}
+            {"Empty workout"}
           </button>
-        </span>
+        </div>
       </Toolbar>
       <Loaded resource={workouts}>
         {(list) =>

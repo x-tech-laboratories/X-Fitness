@@ -119,7 +119,7 @@ function OneRepMax({ report, units }: { report: TrainingReport; units: ShownUnit
           <Facts rows={one_rep_formulas.map((formula) => [`1RM, ${formula.label}`, format_weight(maxes[formula.key], units)])} />
         )}
       </div>
-      {maxes !== null && <DataTable caption="Weights at each share of the one-rep max" columns={percent_columns} rows={rows} row_key={(row) => String(row.percent)} />}
+      {maxes !== null && <DataTable caption="Weights at each share of the one-rep max" columns={percent_columns} rows={rows} row_key={(row) => String(row.percent)} column_hiding={false} />}
     </div>
   );
 }
@@ -268,7 +268,7 @@ function Races({ report, settings, units }: { report: TrainingReport; settings: 
       {running.best === null ? <p className="muted">{"Needs a run of 1 km or more, with its time, in the last 90 days."}</p> : (
         <>
           <p className="muted">{`From ${format_field("distance", running.best.distance, units)} in ${format_rest(Math.round(running.best.duration))} on ${running.best.date}.`}</p>
-          <DataTable caption="Predicted race times" columns={race_columns} rows={running.predictions.map((row) => ({ ...row, units }))} row_key={(row) => row.label} />
+          <DataTable caption="Predicted race times" columns={race_columns} rows={running.predictions.map((row) => ({ ...row, units }))} row_key={(row) => row.label} column_hiding={false} />
         </>
       )}
     </div>

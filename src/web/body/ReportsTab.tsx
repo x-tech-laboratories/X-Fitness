@@ -8,7 +8,7 @@ import { day_of_epoch, epoch_of_day, today } from "@x-tech-laboratories/x-app/da
 import { format_number } from "@x-tech-laboratories/x-app/units";
 import { LineChart } from "@x-tech-laboratories/x-app/web/react/charts";
 import { ChipField } from "@x-tech-laboratories/x-app/web/react/chip_field";
-import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Segmented, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Cards, PageHeading, Section, Tile, Tiles, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Empty, Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
@@ -132,7 +132,7 @@ export function ReportsTab({ units }: { units: ShownUnits }) {
         return (
           <div className="stack">
             <Toolbar>
-              <Select label="Range" options={ranges} value={days} on_change={set_days} />
+              <Segmented label="Range" choices={ranges.map(([value, label]) => ({ value: String(value), label }))} value={String(days)} on_change={(next) => set_days(Number(next))} />
             </Toolbar>
             <Loaded resource={history}>
               {(rows) => (

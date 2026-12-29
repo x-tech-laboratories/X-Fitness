@@ -109,7 +109,7 @@ describe("workouts log", () => {
     const curl = store.save_exercise({ name: "Curl" });
     view(["log"]);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Empty Workout" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Empty workout" }));
     const add = await screen.findByRole("combobox", { name: "Add an exercise" });
     fireEvent.change(add, { target: { value: curl } });
     expect(await screen.findByRole("listitem", { name: "Curl set 1" })).toBeTruthy();
@@ -130,7 +130,7 @@ describe("workouts log", () => {
     store.add_workout_category("Empty", null);
     view(["log"]);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Empty Workout" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Empty workout" }));
     const add = await screen.findByRole("combobox", { name: "Add an exercise" });
     expect([...add.querySelectorAll("optgroup")].map((group) => group.label)).toEqual(["Legs", "Uncategorized"]);
   });
@@ -167,8 +167,8 @@ describe("workouts plans and library", () => {
     view(["programs"]);
 
     fireEvent.change(await screen.findByRole("textbox", { name: "New program" }), { target: { value: "Strength" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add Program" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Add Session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add program" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add session" }));
 
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), { target: { value: "Day A" } });
@@ -183,7 +183,7 @@ describe("workouts plans and library", () => {
     expect(within(dialog).getByRole("cell", { name: "5 reps × 225 lb" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("3 × Squat — 5 reps × 225 lb · 90s rest")).toBeTruthy();
+    expect(await screen.findByText("3 × Squat — 5 reps × 225 lb · 1:30 rest")).toBeTruthy();
     const entry = store.get_workout_library().programs[0]!.sessions[0]!.entries[0]!;
     expect(entry.weight).toBeCloseTo(102.058, 3);
     expect(entry.progression).toMatchObject({ type: "double", min_reps: 6, max_reps: 10 });

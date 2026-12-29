@@ -80,12 +80,12 @@ export default define_app({
 
   pages: {
     overview: { label: "Overview", shows: "overview" },
+    goals: { label: "Goals", shows: "goals" },
+    calculators: { label: "Calculators", shows: "calculators" },
     history: { label: "History", shows: "history", subtitle: "The latest changes to workouts, programs, exercises, foods, recipes, the diary and body readings." },
     diet: { label: "Diet", shows: "diet" },
     workouts: { label: "Workouts", shows: "workouts" },
     body: { label: "Body", shows: "body" },
-    goals: { label: "Goals", shows: "goals" },
-    calculators: { label: "Calculators", shows: "calculators" },
   },
 
   widgets: {
