@@ -73,7 +73,7 @@ export default define_app({
   settings_knows: is_known_setting,
   upgrade_layout: { needed: has_old_versions, run: adopt_old_versions },
   transfer_plugins: [liftosaur_plugin, strong_plugin, hevy_plugin],
-  records,
+  entities: records,
   extra_history_kinds,
   history_item_id_description,
   features: [workouts_feature, diet_feature, body_feature, calculators_feature, schedule_feature, items_feature],
@@ -139,10 +139,10 @@ export default define_app({
         use_badge: use_overdue_badge,
         dashboard: {
           place: "below",
-          records: [
-            { record: "exercise", omit: ["picture"] },
+          entities: [
+            { entity: "exercise", omit: ["picture"] },
             {
-              record: "metric",
+              entity: "metric",
               extra_fields: [{ id: "readings", label: "Readings", kind: "number" }],
               load: async () => (await calls().list_body_metrics()) as unknown as Record<string, unknown>[],
             },
@@ -156,7 +156,7 @@ export default define_app({
         use_badge: use_grocery_badge,
         dashboard: {
           place: "below",
-          records: ["food", "recipe", "grocery_item"],
+          entities: ["food", "recipe", "grocery_item"],
         },
       },
       workouts: {
@@ -164,7 +164,7 @@ export default define_app({
         settings: workouts_settings,
         dashboard: {
           place: "below",
-          records: [{ record: "exercise", omit: ["picture"] }, "program"],
+          entities: [{ entity: "exercise", omit: ["picture"] }, "program"],
         },
       },
       body: {
@@ -172,9 +172,9 @@ export default define_app({
         settings: body_settings,
         dashboard: {
           place: "below",
-          records: [
-            { record: "metric", extra_fields: [{ id: "readings", label: "Readings", kind: "number" }], load: async () => (await calls().list_body_metrics()) as unknown as Record<string, unknown>[] },
-            { record: "body_photo", omit: ["picture", "thumbnail"], load: async () => (await calls().list_body_photos()) as unknown as Record<string, unknown>[] },
+          entities: [
+            { entity: "metric", extra_fields: [{ id: "readings", label: "Readings", kind: "number" }], load: async () => (await calls().list_body_metrics()) as unknown as Record<string, unknown>[] },
+            { entity: "body_photo", omit: ["picture", "thumbnail"], load: async () => (await calls().list_body_photos()) as unknown as Record<string, unknown>[] },
           ],
         },
       },

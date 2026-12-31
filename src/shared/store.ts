@@ -78,7 +78,7 @@ export const shared_manifest = {
   settings_knows: is_known_setting,
   upgrade_layout: { needed: has_old_versions, run: adopt_old_versions },
   transfer_plugins: [liftosaur_plugin, strong_plugin, hevy_plugin],
-  records,
+  entities: records,
   extra_history_kinds,
   history_item_id_description,
   features: app_features,
