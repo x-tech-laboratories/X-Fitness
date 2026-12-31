@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { define_records } from "@x-tech-laboratories/x-app";
+import { define_entities } from "@x-tech-laboratories/x-app";
 import type { Snapshot } from "@x-tech-laboratories/x-app/app/item_history";
 import { define_entity } from "@x-tech-laboratories/x-app/entity";
 
@@ -28,7 +28,7 @@ const progression_types = ["none", "linear", "double", "sum"] as const;
 
 // ── Records ──────────────────────────────────────────────────────────────────
 
-export const records = define_records({
+export const records = define_entities({
   // ── Workouts ──
 
   workout_category: {
